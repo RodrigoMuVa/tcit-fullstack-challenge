@@ -83,3 +83,25 @@ keep database writes in the typed Prisma adapter, and use separate test
 databases. The API defaults to loopback. An explicitly published listener needs
 network access controls. CORS controls browser cross-origin access and provides
 no authentication. See [the audit register](AUDIT.md) for the listener regression.
+
+## Docker delivery boundary
+
+The delivery profile is for local evaluation. Only Nginx binds a host port
+(`127.0.0.1:8080` by default). The API listener uses `0.0.0.0` inside Docker and
+the existing loopback default outside Docker. NestJS and Nginx processes run
+as unprivileged users. Swagger is disabled in production. The build context
+allowlist excludes local environment files and host dependencies. The stack
+uses a generated local database password and shares its database role between
+the API and the migrator. Public deployment would require a separate access
+and TLS design.
+
+The backend image installs the root lockfile with `npm ci --omit=dev` for its
+available workspace. In the running image, `npm audit --omit=dev --workspace=backend`
+reported zero findings. Prisma CLI remains installed through the optional peer
+of `@prisma/client` and brings Prisma Studio's React peer. Effect resolved to
+3.22.1. The API starts from compiled JavaScript and neither runs migrations nor
+serves Studio. Jest, Vite and the Nest CLI were absent.
+
+The npm result covers the production dependency graph. Docker Scout 1.18.3
+required Docker Hub authentication before scanning the local backend image.
+OS and base-image vulnerability findings are therefore unverified.

@@ -9,6 +9,7 @@
 | T-05 | Complete | Add Material UI form, filter, list, feedback and deletion confirmation. Test interactions.                      | T-04           | AC-02, AC-03, AC-04, AC-08 |
 | T-06 | Complete | Run Playwright against real services and add GitHub Actions quality gates.                                      | T-03, T-05     | AC-05, AC-06, AC-07, AC-08 |
 | T-07 | Complete | Review audit disposition and evaluate compatible dependency remediation in a separately authorized increment.   | Baseline audit | AC-09                      |
+| T-08 | Complete | Build and verify the loopback-only Docker delivery stack and extend the quality workflow.                       | T-06, T-07     | AC-10                      |
 
 The [acceptance matrix](acceptance-criteria.md) links these tasks to the
 challenge requirements and test evidence.
@@ -45,3 +46,10 @@ frontend and backend feature tasks retain their completed status.
 
 T-07 verified both audit scopes, clean installs and the 91-test regression. See
 [the security review](../../docs/SECURITY.md) for evidence and override removal.
+
+## Delivery verification
+
+- T-08 passed QA-03 locally with a fresh delivery volume. The migration gated
+  startup, Nginx exposed the frontend and API on loopback, and an inserted
+  record survived a backend and PostgreSQL restart. Chromium verified the
+  request budget through Nginx. The first hosted run for this increment is pending.

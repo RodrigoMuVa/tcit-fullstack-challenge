@@ -1,38 +1,110 @@
-# TCIT Full Stack Challenge
+# TCIT Full Stack Challenge · Post Manager
 
-Post management application for the TCIT Cloud Solutions technical challenge.
-The NestJS backend exposes the posts API and persists posts in PostgreSQL.
-Post Manager provides the Spanish React interface for listing, creating, filtering and deleting posts.
+A Spanish-language application for creating, listing, filtering and deleting
+posts. Each post has a name and description. The challenge requires React,
+Redux, a Node.js JSON API with camelCase fields, PostgreSQL persistence and a
+single list GET per view load. Create and delete return the affected record.
 
-## Local setup
+## Run with Docker
 
-Use Node.js 24.15.0 and npm 11 or later. Run `npm ci` from the repository root
-when bootstrapping a checkout. Supply `DATABASE_URL` through the untracked root
-`.env` or the process environment for Prisma. See
-[development](docs/DEVELOPMENT.md#local-database) for connection details.
+From the repository root, with Docker Compose v2 and `openssl` installed:
 
 ```sh
+./scripts/delivery-up.sh
+```
+
+Open [Post Manager](http://localhost:8080). The API is available at
+[localhost:8080/api/posts](http://localhost:8080/api/posts). The first run builds
+the images, initializes the delivery database and applies the tracked migration.
+The script creates a local, Git-ignored `.env.delivery` with a generated database
+password. Keep that file alongside the delivery volume. See the
+[development guide](docs/DEVELOPMENT.md#docker-delivery) for ports and shutdown.
+
+## Run locally
+
+Use Node.js 24.15.0 and npm 11.21.3. On a fresh checkout, copy the environment
+template and configure local values before starting:
+
+```sh
+cp .env.example .env
+npm ci
 npm run db:up
 npm run db:deploy
 npm run db:generate
 NODE_ENV=development npm run dev
 ```
 
-Open `http://localhost:5173`. The API defaults to `http://localhost:3000/api/posts`.
-Development Swagger is
-available at `/api/docs` and `/api/docs/openapi.json`. See the
-[API contract](docs/API.md) for request and response shapes and
-[testing](docs/TESTING.md#frontend-validation) for local checks and browser tests.
+Open [Vite](http://localhost:5173). NestJS serves the API on port 3000 and
+[Swagger UI](http://localhost:3000/api/docs) in development. The delivery build
+runs with Swagger disabled.
 
-## Project documentation
+## Architecture
 
-- [Challenge requirements](docs/REQUIREMENTS.md)
-- [Architecture and decision records](docs/ARCHITECTURE.md)
-- [REST API contract](docs/API.md)
-- [Testing and quality](docs/TESTING.md)
-- [Security and dependencies](docs/SECURITY.md)
-- [Development and agent skills](docs/DEVELOPMENT.md)
-- [Feature specification](specs/001-post-management/spec.md),
-  [plan](specs/001-post-management/plan.md),
-  [tasks](specs/001-post-management/tasks.md) and
-  [acceptance criteria](specs/001-post-management/acceptance-criteria.md)
+React 19, Redux Toolkit, Material UI and Axios run in the Vite-built frontend.
+NestJS 11 implements lightweight hexagonal boundaries and uses Prisma 7 with
+PostgreSQL 17. npm workspaces share the root lockfile.
+
+```mermaid
+flowchart LR
+    Browser["React and Redux"] -->|"same-origin /api"| Nginx
+    Nginx --> NestJS["NestJS and Prisma Client"]
+    NestJS --> PostgreSQL
+    Migration["Prisma migrate deploy"] --> PostgreSQL
+    Migration -.->|"must succeed before startup"| NestJS
+```
+
+| Path                 | Contents                                   |
+| -------------------- | ------------------------------------------ |
+| `apps/frontend`      | React feature, Redux state and browser E2E |
+| `apps/backend`       | API, use cases, repository and migrations  |
+| `docs/` and `specs/` | Architecture, ADRs and SDD traceability    |
+| `.github/workflows/` | Quality gates and Docker delivery checks   |
+
+## REST contract
+
+| Request                 | Success | Response                            |
+| ----------------------- | ------- | ----------------------------------- |
+| `GET /api/posts`        | 200     | All posts, newest first, then by ID |
+| `POST /api/posts`       | 201     | Created post with generated ID      |
+| `DELETE /api/posts/:id` | 200     | Deleted post                        |
+
+POST accepts `{ "name": "...", "description": "..." }`. A post response contains
+`id`, `name`, `description` and `createdAt`. Invalid input returns 400 and
+deleting a missing post returns 404. See the [full API contract](docs/API.md).
+
+A Redux store belongs to one view lifecycle. Its initial thunk reserves the
+GET synchronously, so React Strict Mode replay cannot dispatch another request.
+POST and DELETE responses update the entity collection directly. Filtering
+and clearing the filter run against that collection in a local selector.
+A new view or explicit reload starts another cycle.
+
+## Verification
+
+```sh
+npm run test -w backend
+npm run test -w frontend
+npm run test:integration -w backend
+npm run test:e2e -w frontend
+```
+
+Integration and browser tests require separate migrated PostgreSQL databases.
+See [testing setup](docs/TESTING.md) before running them. The delivery increment
+passed 91 regression tests on the development host, including 27 PostgreSQL/API
+integration tests and six Chromium E2E tests. GitHub Actions contains the quality
+and delivery checks. A hosted run for this increment is pending.
+
+![Post Manager on desktop](docs/images/post-manager-desktop.png)
+
+![Post Manager on mobile](docs/images/post-manager-mobile.png)
+
+## Delivery and development decisions
+
+Docker delivery, health checks, migration gating, handling of uncertain
+mutation outcomes and responsive accessibility improvements are project
+decisions. The delivery stack exposes only Nginx on loopback and is intended
+for local evaluation. See [security and limitations](docs/SECURITY.md),
+[architecture](docs/ARCHITECTURE.md) and the [ADRs](docs/adr/).
+
+OpenAI Codex assisted implementation and review. [AGENTS.md](AGENTS.md),
+the [project Skills](.agents/skills/), the [SDD package](specs/001-post-management/)
+and ADRs capture the instructions, acceptance criteria and decision history.

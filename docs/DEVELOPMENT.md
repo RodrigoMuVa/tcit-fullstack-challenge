@@ -101,3 +101,21 @@ trusted checkout for a discovery smoke test. [Codex skill discovery](https://lea
 
 These are optional development integrations. Application builds and runtime
 remain independent of MCP. Connector setup and credentials require a separate decision.
+
+## Docker delivery
+
+With Docker Compose v2 and `openssl` installed, run `./scripts/delivery-up.sh`
+from the repository root. The delivery UI and API share
+`http://localhost:8080`. To choose a different loopback port, run
+`DELIVERY_PORT=8081 ./scripts/delivery-up.sh`.
+
+The script writes a generated database password to Git-ignored `.env.delivery`
+with private permissions on the first run. Retain that file with the delivery
+volume. PostgreSQL and NestJS have no published host ports. The development
+database and `npm run db:up` / `npm run dev` workflow use the original Compose file.
+
+Stop delivery containers while preserving the database:
+
+```sh
+docker compose --env-file .env.delivery -f compose.delivery.yml down
+```

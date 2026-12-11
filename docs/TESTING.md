@@ -186,3 +186,19 @@ and 78.40% lines. Frontend coverage was 92.14% statements, 86.82% branches,
 96.61% functions and 94.21% lines. An isolated Nest CLI asset smoke test
 verified Glob include and exclude behavior. The hosted Linux workflow
 remains pending.
+
+## Docker delivery verification
+
+QA-03 covers an isolated Compose project with a fresh volume and its own
+loopback port. The checks cover PostgreSQL health, migration completion,
+startup order, private database and API ports, production Swagger settings,
+persistence after container restart and the same-origin Chromium workflow.
+The browser check records one list GET, one POST and one DELETE with no
+requests when applying or clearing the filter. An explicit reload adds one
+GET. See the [Docker quick start](../README.md#run-with-docker).
+
+The GitHub Actions delivery step validates Compose, builds the images, waits
+for readiness, probes the UI and the empty Posts collection through Nginx,
+and audits the backend runtime. The hosted execution for this increment is
+pending. The six existing Playwright tests continue to use their dedicated
+migrated PostgreSQL test database.

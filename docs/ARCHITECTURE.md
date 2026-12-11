@@ -34,3 +34,15 @@ The posts view boundary (`App`) owns a lazily initialized store. The page effect
 Mutations require successful initial loading so a late list response cannot overwrite a mutation. Filtering is synchronous and has no transport dependency. After a load error, the view shows an explanation and the user can reload the page to make a new attempt. The persistence source of truth is PostgreSQL and Redux owns the current view snapshot.
 
 Docker Compose provides PostgreSQL locally. The GitHub Actions workflow defines the [quality checks](TESTING.md).
+
+## Delivery topology
+
+The separate `compose.delivery.yml` builds from the root npm lockfile. A
+PostgreSQL TCP health check gates a one-shot migration service. The compiled
+NestJS runtime starts only after `prisma migrate deploy` completes successfully.
+The migration image carries the Prisma CLI, configuration and migrations. The
+runtime uses a production dependency install and the compiled Prisma client.
+Nginx serves the built frontend and proxies `/api` on the same origin. Its
+Docker DNS resolver tracks API container replacement. The database network is
+internal, the PostgreSQL volume persists between runs, and only Nginx publishes
+a loopback port. The developer Compose file remains independent.

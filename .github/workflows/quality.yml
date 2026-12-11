@@ -10,13 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:17.11-alpine
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - '127.0.0.1:5432:5432'
         options: >-
-          --health-cmd "pg_isready -U postgres"
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -29,13 +29,18 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm install --global npm@11.21.3 --no-audit --no-fund
       - run: npm ci
+      - name: Audit dependency scopes
+        run: |
+          npm ls effect glob minimatch --all
+          npm audit
+          npm audit --omit=dev
       - run: npm run db:validate && npm run db:generate
       - name: Lint, format, typecheck and build
         run: |
           npm run lint
-          npm run format:check -w backend
-          npm run format:check -w frontend
+          npm run format:check
           npm run typecheck -w backend
           npm run typecheck -w frontend
           npm run build
@@ -54,6 +59,18 @@ jobs:
       - run: npm run test:integration -w backend
       - run: npm exec -w frontend -- playwright install --with-deps chromium --only-shell
       - run: npm run test:e2e -w frontend
+      - name: Verify Docker delivery
+        run: |
+          DELIVERY_DB_PASSWORD="$(openssl rand -hex 24)"
+          export DELIVERY_DB_PASSWORD
+          export DELIVERY_PORT=18080
+          compose() { docker compose -p tcit-ci-delivery -f compose.delivery.yml "$@"; }
+          trap 'compose down' EXIT
+          compose config --quiet
+          compose up --build --detach --wait --wait-timeout 120
+          curl --fail --silent --show-error http://127.0.0.1:18080/ --output /dev/null
+          test "$(curl --fail --silent --show-error http://127.0.0.1:18080/api/posts)" = '[]'
+          compose exec -T backend npm audit --omit=dev --workspace=backend
       - uses: actions/upload-artifact@v4
         if: always()
         with:

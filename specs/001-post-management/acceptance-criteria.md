@@ -11,6 +11,7 @@
 | AC-07 | TR-001, TR-002, TR-003, TR-005, TR-006 and project quality decisions | T-01, T-03, T-04, T-06 | The React/Redux and Node.js workspaces build under explicit strict settings. Swagger and integration tests reflect the REST contract.                                                                | HTTP-01–03, QA-01            |
 | AC-08 | Project UX decisions                                                 | T-05, T-06             | Keyboard users can complete the workflow. Loading, empty, no-match, rejection and success states are distinguishable, including on a narrow viewport.                                                | UI-01, UI-02, E2E-01         |
 | AC-09 | Project dependency review                                            | T-07                   | Record full and omit-dev findings, dependency paths, mitigation decision and evidence for any authorized resolution change.                                                                          | QA-02                        |
+| AC-10 | Project delivery decisions                                           | T-08                   | One command builds the stack from the lockfile. A successful migration gates the API. Nginx serves the UI and API on loopback, and records survive container restart.                                | QA-03                        |
 
 See [testing strategy](../../docs/TESTING.md) for implementation and execution
 details. FE-01 and UI-01/UI-02 verify the view behavior for AC-02 through
