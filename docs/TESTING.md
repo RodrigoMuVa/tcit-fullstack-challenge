@@ -159,8 +159,9 @@ real Vite, NestJS and PostgreSQL 17. Vitest coverage was 95.20% statements,
 GET, one POST and one DELETE during the workflow. Filtering and clearing
 produced no API requests. E2E-02 recorded one GET for each actual view load.
 The responsive check preserved content and actions at desktop, tablet and
-mobile widths. The workflow checks were exercised locally. The first hosted
-GitHub Actions run remains pending.
+mobile widths. Hosted workflow runs
+[48845616789](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48845616789)
+and [48846960324](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48846960324) succeeded. The second run completed in 5m 09s without visible warnings.
 
 ### Remediation verification
 
@@ -184,8 +185,8 @@ domain and application was 100% in all four metrics. Authored backend
 integration coverage was 79.78% statements, 67.64% branches, 86.48% functions
 and 78.40% lines. Frontend coverage was 92.14% statements, 86.82% branches,
 96.61% functions and 94.21% lines. An isolated Nest CLI asset smoke test
-verified Glob include and exclude behavior. The hosted Linux workflow
-remains pending.
+verified Glob include and exclude behavior. Both hosted Linux workflow runs
+succeeded. The second completed in 5m 09s without visible warnings.
 
 ## Docker delivery verification
 
@@ -199,6 +200,6 @@ GET. See the [Docker quick start](../README.md#run-with-docker).
 
 The GitHub Actions delivery step validates Compose, builds the images, waits
 for readiness, probes the UI and the empty Posts collection through Nginx,
-and audits the backend runtime. The hosted execution for this increment is
-pending. The six existing Playwright tests continue to use their dedicated
-migrated PostgreSQL test database.
+and audits the backend runtime. The verified hosted runs
+[48845616789](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48845616789)
+and [48846960324](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48846960324) passed. The second completed in 5m 09s without visible warnings. The six existing Playwright tests continue to use their dedicated migrated PostgreSQL test database. The npm audit does not scan operating-system packages in container images. That image scan remains pending.

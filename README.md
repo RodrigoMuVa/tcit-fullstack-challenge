@@ -1,5 +1,8 @@
 # TCIT Full Stack Challenge · Post Manager
 
+[![Quality checks](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/workflows/quality.yml/badge.svg)](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/workflows/quality.yml) [![Tests](https://img.shields.io/badge/tests-91%20passed-brightgreen)](#verification) [![npm audit](https://img.shields.io/badge/npm%20audit-0%20findings-brightgreen)](docs/SECURITY.md) [![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](#architecture) [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](#architecture) [![Docker](https://img.shields.io/badge/Docker-verified-2496ED?logo=docker&logoColor=white)](#verification) [![Frontend line coverage](https://img.shields.io/badge/frontend%20line%20coverage-94.21%25-blue)](docs/TESTING.md#dependency-remediation-regression) [![Domain and application unit coverage](https://img.shields.io/badge/domain%20%2B%20application%20unit%20coverage-100%25-brightgreen)](docs/TESTING.md#dependency-remediation-regression) [![Architecture](https://img.shields.io/badge/architecture-hexagonal-6B8E23)](docs/ARCHITECTURE.md) [![Methodology](https://img.shields.io/badge/methodology-SDD-7057ff)](specs/001-post-management/) [![AI-assisted development](https://img.shields.io/badge/AI--assisted%20development-OpenAI%20Codex-412991?logo=openai&logoColor=white)](AGENTS.md)
+
+The CI badge reflects the latest GitHub Actions workflow state. The other badges summarize static project properties and recorded results. Both verified workflow runs completed successfully: [48845616789](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48845616789) and [48846960324](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48846960324). The latter completed in 5m 09s with no visible warnings.
 A Spanish-language application for creating, listing, filtering and deleting
 posts. Each post has a name and description. The challenge requires React,
 Redux, a Node.js JSON API with camelCase fields, PostgreSQL persistence and a
@@ -91,7 +94,10 @@ Integration and browser tests require separate migrated PostgreSQL databases.
 See [testing setup](docs/TESTING.md) before running them. The delivery increment
 passed 91 regression tests on the development host, including 27 PostgreSQL/API
 integration tests and six Chromium E2E tests. GitHub Actions contains the quality
-and delivery checks. A hosted run for this increment is pending.
+and delivery checks. Both verified runs passed, with 91 automated tests, zero
+findings in `npm audit` and `npm audit --omit=dev`, and Docker delivery verified
+locally and in GitHub Actions. Clean installation was verified on macOS and
+Linux. A full operating-system and base-image vulnerability scan is still pending.
 
 ![Post Manager on desktop](docs/images/post-manager-desktop.png)
 

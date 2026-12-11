@@ -19,10 +19,14 @@ The frontend can still lose unsaved inputs when the user chooses to reload.
 There is no server-side idempotency key, so a user who reloads and manually
 resubmits an already committed create may still create another post. The UI
 prevents immediate repetition within the same uncertain view. The first
-hosted GitHub Actions run remains unverified. The contrast checks cover the
+hosted GitHub Actions runs are tracked below. The contrast checks cover the
 listed controls and viewports.
 
 The separate Strict Mode regression completes view B's GET before the
 outstanding response from unmounted view A. It confirms that B keeps its own
 entities and that each view makes one list request. See
 [Testing](TESTING.md#remediation-verification) for the suite results.
+
+## Hosted delivery runs
+
+The first verified run, [48845616789](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48845616789), succeeded. The second verified run, [48846960324](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48846960324), succeeded in 5m 09s with no visible warnings. Both covered Docker delivery. A full operating-system and base-image vulnerability scan remains pending because Docker Scout required registry authentication.

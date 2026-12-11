@@ -34,7 +34,7 @@ See [backend validation](../../docs/TESTING.md#backend-validation) for commands.
   cancellation, accessible focus and responsive layout.
 - T-06 passed the four Chromium tests with the compiled backend and a
   separately migrated PostgreSQL database. QA-01 was added and its
-  checks passed locally. The first hosted workflow run remains pending.
+  checks passed locally and in hosted runs [48845616789](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48845616789) and [48846960324](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48846960324). The second run succeeded in 5m 09s without visible warnings.
 
 See [frontend validation](../../docs/TESTING.md#frontend-validation) for commands.
 
@@ -52,4 +52,4 @@ T-07 verified both audit scopes, clean installs and the 91-test regression. See
 - T-08 passed QA-03 locally with a fresh delivery volume. The migration gated
   startup, Nginx exposed the frontend and API on loopback, and an inserted
   record survived a backend and PostgreSQL restart. Chromium verified the
-  request budget through Nginx. The first hosted run for this increment is pending.
+  request budget through Nginx. Hosted runs [48845616789](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48845616789) and [48846960324](https://github.com/RodrigoMuVa/tcit-fullstack-challenge/actions/runs/48846960324) succeeded.
