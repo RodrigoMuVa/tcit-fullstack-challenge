@@ -175,3 +175,14 @@ The responsive test checks computed borders of the name, description and
 filter fields at 1440, 768 and 390 px. It records screenshots at those widths,
 checks contrast of at least 3:1 in resting and focused states, and verifies that
 focus changes border color and width. See the [audit register](AUDIT.md).
+
+### Dependency remediation regression
+
+A clean macOS installation with Node 24.15.0 and npm 11.12.1 passed the
+91 existing tests with the T-07 lockfile. Backend unit coverage for posts
+domain and application was 100% in all four metrics. Authored backend
+integration coverage was 79.78% statements, 67.64% branches, 86.48% functions
+and 78.40% lines. Frontend coverage was 92.14% statements, 86.82% branches,
+96.61% functions and 94.21% lines. An isolated Nest CLI asset smoke test
+verified Glob include and exclude behavior. The hosted Linux workflow
+remains pending.

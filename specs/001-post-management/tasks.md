@@ -8,7 +8,7 @@
 | T-04 | Complete | Enable frontend strict mode and implement typed store, list lifecycle, mutation thunks and selector.            | T-03           | AC-04, AC-05, AC-07        |
 | T-05 | Complete | Add Material UI form, filter, list, feedback and deletion confirmation. Test interactions.                      | T-04           | AC-02, AC-03, AC-04, AC-08 |
 | T-06 | Complete | Run Playwright against real services and add GitHub Actions quality gates.                                      | T-03, T-05     | AC-05, AC-06, AC-07, AC-08 |
-| T-07 | Pending  | Review audit disposition and evaluate compatible dependency remediation in a separately authorized increment.   | Baseline audit | AC-09                      |
+| T-07 | Complete | Review audit disposition and evaluate compatible dependency remediation in a separately authorized increment.   | Baseline audit | AC-09                      |
 
 The [acceptance matrix](acceptance-criteria.md) links these tasks to the
 challenge requirements and test evidence.
@@ -40,5 +40,8 @@ See [frontend validation](../../docs/TESTING.md#frontend-validation) for command
 ## Audit remediation
 
 The [audit register](../../docs/AUDIT.md) records the verified remediation for
-AUD-01, AUD-02 and AUD-04 through AUD-07. AUD-03 stays open under T-07. The
+AUD-01, AUD-02 and AUD-04 through AUD-07. T-07 separately closed AUD-03. The
 frontend and backend feature tasks retain their completed status.
+
+T-07 verified both audit scopes, clean installs and the 91-test regression. See
+[the security review](../../docs/SECURITY.md) for evidence and override removal.

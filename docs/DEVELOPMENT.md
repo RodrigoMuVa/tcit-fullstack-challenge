@@ -30,12 +30,11 @@ outside that namespace. Restart Vite after changing environment values.
 [Shared Vite options](https://vite.dev/config/shared-options)
 
 The application and tool configuration both enable TypeScript strict mode.
-The existing frontend tool configuration still resolves `@types/node` 26,
-while the project runs on Node 24.15.0. This increment preserves the existing
-dependency version. In a separately authorized dependency increment, align the
-frontend to the backend's Node 24 types, refresh the lockfile, then run both
-typechecks, builds and Playwright on Node 24. This keeps the type surface aligned
-with the runtime without changing the runtime version.
+Both workspaces resolve `@types/node` 24.19.5 on Node 24.15.0. Frontend
+typecheck, Vite builds, Vitest and Playwright were verified on that runtime.
+Use npm 11.21.3 to inspect or update scoped overrides. The existing Node
+installation's npm 11.12.1 can install the final lockfile with `npm ci`.
+See [the dependency review](SECURITY.md) for the older CLI's diagnostic limitation.
 
 ## Backend setup
 

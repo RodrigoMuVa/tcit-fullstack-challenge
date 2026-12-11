@@ -1,82 +1,85 @@
 # Security and Dependency Review
 
-## Audit snapshot
+## T-07 audit snapshot
 
-Both read-only npm audits completed against the registry on 2026-12-11. npm
-returned exit code 1 for findings.
+The npm registry audit was repeated before and after remediation on 2026-12-11.
+The initial audit exited 1 for findings. The final audit exited 0 in both modes.
 
-| Command                                         | Moderate | High | Total |
-| ----------------------------------------------- | -------: | ---: | ----: |
-| `npm audit --fetch-retries=0 --json`            |       19 |    3 |    22 |
-| `npm audit --omit=dev --fetch-retries=0 --json` |        0 |    3 |     3 |
+| Audit scope                                  |                   Before | After |
+| -------------------------------------------- | -----------------------: | ----: |
+| Full installation                            | 22 (19 moderate, 3 high) |     0 |
+| Omit development dependencies                |                   3 high |     0 |
+| Distinct advisories in the full installation |                        6 |     0 |
 
-Counts include affected parent packages. The three high entries are
-`effect`, `@prisma/config` and `prisma`. The advisory covers Effect through
-3.22.0 and lists 3.22.1 as the first patched release.
-[Effect advisory](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
+npm counts affected consumers as separate entries. Effect is the source of
+the three high entries, which also include `@prisma/config` and `prisma`.
+Glob and Minimatch are the sources of the moderate entries through
+development tooling, including Nest CLI and Jest coverage.
 
-## Dependency paths and exposure
+| Package   | Advisory                                                                                                                                                                                                                     | Remediation                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Effect    | [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)                                                                                                                                                     | 3.20.0 → 3.22.1 under `@prisma/config@7.10.1`        |
+| Glob      | [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) | 13.0.6 and 10.5.0 → 14.0.9 for the affected branches |
+| Minimatch | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)                                                                           | Affected 9.0.9 and 10.2.6 copies replaced by 11.0.12 |
 
-- The backend declares `prisma@7.10.1` as a direct development dependency.
-  It requires `@prisma/config@7.10.1`, whose manifest pins `effect@3.20.0`.
-  Both the lockfile and installed tree resolve that version despite the root
-  override for 3.22.1. The current resolved state explains the finding. The
-  historical install operation that left the override unapplied is unverified.
-  Test npm's resolution of the existing lock entry separately from Prisma's
-  exact pin before assuming a scoped override behaves differently.
-  [Prisma issue](https://github.com/prisma/orm/issues/31125),
-  [npm override rules](https://docs.npmjs.com/files/package.json/#overrides)
-- Direct runtime dependencies include `@prisma/client`, the PostgreSQL adapter
-  and `pg`. The client declares the Prisma CLI as an optional peer. The lock
-  marks the CLI chain `devOptional` and `npm ls --omit=dev` still shows that
-  path. This is evidence of dependency retention. Reachability from a deployed
-  HTTP handler remains unverified.
-- Moderate entries come from development tooling, notably Nest CLI and Jest
-  through `glob` (13.0.6 and nested 10.5.0) and affected `minimatch` copies
-  (10.2.6 and 9.0.9). The omit-dev audit reports zero moderate findings.
-  [Glob cancellation](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4),
-  [Glob expansion](https://github.com/advisories/GHSA-qxr8-q827-836c),
-  [Glob ignore handling](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g),
-  [Minimatch amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249),
-  [Minimatch escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4)
+## Resolution and compatibility
 
-## Remediation candidates
+The registry offered Prisma 7.10.1 as the newest compatible stable release
+at the time of verification. Its config package still pins Effect 3.20.0.
+Prisma CLI, client and adapter remain on 7.10.1. There was also no newer
+release of Nest CLI 11 or Jest 30 available to replace all affected paths
+within the declared ranges. Glob 13.0.7 only fixes the cancellation advisory.
+Glob 14.0.9 uses Minimatch 11 and supports Node 24. It was checked against
+Nest CLI asset discovery and Jest coverage. The backend tooling that uses
+Minimatch 3.1.5 retains that version. The existing 11.0.12 branches in
+ESLint 10 and TypeScript ESLint remain on the same version.
+[Prisma tracking issue](https://github.com/prisma/orm/issues/31125),
+[npm overrides](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides),
+[Glob release history](https://github.com/isaacs/node-glob/blob/main/changelog.md)
 
-1. Prefer a supported Prisma release with a patched Effect dependency. Align
-   CLI, client and adapter versions, and verify the Node floor, client
-   generation, migration validation, build and PostgreSQL integration before
-   adoption. A major upgrade needs its own compatibility assessment.
-2. If an upstream update is unavailable, in an authorized isolated checkout
-   verify whether npm can reconcile the existing root override and lockfile.
-   Evaluate a narrowly scoped override for `@prisma/config` only if needed.
-   It substitutes a version outside Prisma's exact pin. Verify install
-   reproducibility, resolution paths, CLI configuration, migrations and both
-   audit modes before accepting it.
-3. For moderate findings, prefer supported parent upgrades in the CLI and
-   test tooling. Check compatibility with Nest 11, Jest, Node and coverage.
-   Retain the lockfile. Avoid forcing major versions of glob or minimatch
-   across incompatible consumers.
-4. Inspect the eventual runtime artifact independently from migration and
-   build tooling. Document remaining exposure and keep findings visible
-   until verified remediation. npm suggests Prisma 6.12.0 and a Nest CLI
-   major update in the current audit. These require compatibility review
-   with the selected stack.
+| Experiment in isolated copies                                                                            | Observed result                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Existing global Effect override with npm 11.12.1, `npm install --package-lock-only` and targeted updates | Kept Effect 3.20.0.                                                                                                                                                                                                                                                                                                                                           |
+| Scoped Effect override with the existing lockfile and npm 11.12.1                                        | Install and targeted update also kept Effect 3.20.0. The manifest alone did not reconcile the lock.                                                                                                                                                                                                                                                           |
+| Scoped overrides and a fresh lock in a temporary copy                                                    | Resolved the patches and audited cleanly. Rejected for delivery because it changed 165 versioned lockfile paths, including unrelated updates and relocation.                                                                                                                                                                                                  |
+| Targeted update with npm 11.21.3                                                                         | Resolved Effect 3.22.1 and Glob 14.0.9 but initially retained the nested Glob 10 in the coverage branch.                                                                                                                                                                                                                                                      |
+| Selected staged update with npm 11.21.3                                                                  | In a temporary copy, npm pruned the Jest and ts-jest branch. The original backend manifest was restored, and npm rebuilt the branch with a targeted update. The obsolete Glob 10 tree was removed. Comparing the lockfiles showed 33 versioned path changes, with no other resolved version upgrades outside the patched branches and Node typings alignment. |
 
-The frontend increment added development-only test tooling. Both audits were
-repeated after installation and returned the same counts above. Existing
-resolved package versions and overrides were preserved.
+The historical lockfile retention is reproducible, but the exact resolver
+condition behind the earlier behavior remains unconfirmed. npm 11.12.1
+installed the final lockfile with `npm ci`. Its `npm ls` can show the
+superseded constraints as `invalid` in workspaces. npm 11.21.3 resolves the
+same installed tree as `overridden` and reports the parent of Effect. Use
+npm 11.21.3 for override maintenance and tree inspection.
+[npm workspace override diagnostic issue](https://github.com/npm/cli/issues/9514)
+
+## Production exposure and override removal
+
+A separate, clean `npm ci --omit=dev` retained the patched Prisma CLI chain.
+The runtime Prisma client has an optional peer on the CLI and the lockfile
+marks that chain `devOptional`. The production-only installation resolved
+Effect 3.22.1, had no Glob package at the audited root path, and reported zero
+findings. This does not establish the HTTP reachability of the former Effect
+advisory or the contents of a future production image.
+
+Use a multi-stage image that builds and generates Prisma separately from the
+runtime stage, and run migrations as an explicit deployment step. Inspect and
+audit the actual runtime artifact. Do not assume that omitting dev dependencies
+removes an optional peer. In CI, keep installing from the lockfile and use the
+newer npm 11 diagnostic when reviewing overrides.
+
+Remove the Effect override when a supported stable Prisma release resolves at
+least 3.22.1. Remove the Glob and Minimatch overrides when supported versions
+of their consumers ship compatible patched trees. For either removal, verify
+both audits, run a clean install, inspect the installed tree and rerun Prisma,
+Nest CLI, coverage and browser checks. The observed zero count is a registry
+snapshot. Temporary overrides still cross upstream constraints and require
+review on dependency changes.
 
 ## Application safeguards
 
-Keep secrets in ignored environment files or deployment secret storage.
-Avoid printing environment values, connection strings and raw database
-errors. Validate input at the API edge and keep database writes in the typed
-Prisma adapter. Use loopback binding locally, restrict database access in other
-environments, and use an explicit frontend origin if cross-origin access is
-enabled. Render post content as text. Use an isolated test database with
-separate credentials.
-
-The API defaults to a loopback listener. An explicitly published listener needs
+Keep secrets outside tracked files and error responses. Render posts as text,
+keep database writes in the typed Prisma adapter, and use separate test
+databases. The API defaults to loopback. An explicitly published listener needs
 network access controls. CORS controls browser cross-origin access and provides
-no authentication. See [AUD-01 and AUD-03](AUDIT.md) for the listener regression and
-the open dependency finding.
+no authentication. See [the audit register](AUDIT.md) for the listener regression.
