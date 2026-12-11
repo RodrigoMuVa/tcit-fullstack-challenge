@@ -1,5 +1,14 @@
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
-import { Alert, Box, Container, Snackbar, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  AlertTitle,
+  Box,
+  Button,
+  Container,
+  Snackbar,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { DeletePostDialog } from './components/DeletePostDialog';
@@ -21,7 +30,10 @@ export function PostsPage() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusList = useRef(false);
-  const { listStatus, listError, creating, deleting } = useAppSelector((state) => state.posts);
+  const { listStatus, listError, creating, deleting, createUncertain, deleteUncertain } =
+    useAppSelector((state) => state.posts);
+  const hasUncertainDeletion = Object.keys(deleteUncertain).length > 0;
+  const mutationPending = creating || Object.keys(deleting).length > 0;
   const posts = useAppSelector((state) => selectVisiblePosts(state, filter));
   const total = useAppSelector(selectPostTotal);
   const selected = useAppSelector((state) =>
@@ -39,26 +51,25 @@ export function PostsPage() {
       setNotice({ severity: 'success', message: 'Publicación creada.' });
       return true;
     }
-    if (!result.meta.condition) {
-      setNotice({
-        severity: 'error',
-        message: result.payload ?? 'No se pudo crear la publicación.',
-      });
+    if (result.payload?.kind === 'rejected') {
+      setNotice({ severity: 'error', message: result.payload.message });
+    } else if (!result.meta.condition) {
+      setNotice(null);
     }
     return false;
   }
 
   async function confirmDelete() {
-    if (!selectedId || deleting[selectedId]) return;
+    if (!selectedId || deleting[selectedId] || deleteUncertain[selectedId]) return;
     const result = await dispatch(removePost(selectedId));
     if (removePost.fulfilled.match(result)) {
       focusList.current = true;
       setNotice({ severity: 'success', message: 'Publicación eliminada.' });
+    } else if (result.payload?.kind === 'rejected') {
+      setNotice({ severity: 'error', message: result.payload.message });
     } else if (!result.meta.condition) {
-      setNotice({
-        severity: 'error',
-        message: result.payload ?? 'No se pudo eliminar la publicación.',
-      });
+      focusList.current = true;
+      setNotice(null);
     } else {
       return;
     }
@@ -149,6 +160,25 @@ export function PostsPage() {
             </Stack>
           )}
         </Stack>
+        {(createUncertain || hasUncertainDeletion) && (
+          <Alert severity="warning" sx={{ mb: 3 }}>
+            <AlertTitle>Resultado sin confirmar</AlertTitle>
+            {createUncertain && <p>El servidor podría haber creado la publicación.</p>}
+            {hasUncertainDeletion && <p>El servidor podría haber eliminado la publicación.</p>}
+            <p>
+              Recarga la vista para verificar el listado. Se perderán los datos sin guardar del
+              formulario.
+            </p>
+            <Button
+              color="inherit"
+              variant="outlined"
+              disabled={mutationPending}
+              onClick={() => window.location.reload()}
+            >
+              Recargar vista para verificar
+            </Button>
+          </Alert>
+        )}
         <Box
           sx={{
             display: 'grid',
@@ -157,7 +187,11 @@ export function PostsPage() {
             gap: { xs: 2, md: 3 },
           }}
         >
-          <PostForm available={listStatus === 'succeeded'} creating={creating} onCreate={create} />
+          <PostForm
+            available={listStatus === 'succeeded' && !createUncertain}
+            creating={creating}
+            onCreate={create}
+          />
           <PostsList
             filter={filter}
             onFilter={setFilter}
@@ -166,6 +200,7 @@ export function PostsPage() {
             status={listStatus}
             error={listError}
             deleting={deleting}
+            deleteUncertain={deleteUncertain}
             onSelect={setSelectedId}
             headingRef={headingRef}
           />

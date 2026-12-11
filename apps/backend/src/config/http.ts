@@ -42,6 +42,7 @@ class ApiExceptionFilter implements ExceptionFilter {
       [HttpStatus.BAD_REQUEST]: 'Invalid request',
       [HttpStatus.NOT_FOUND]: 'Resource not found',
       [HttpStatus.PAYLOAD_TOO_LARGE]: 'Request body is too large',
+      [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: 'Unsupported request encoding',
     };
     host
       .switchToHttp()
@@ -59,12 +60,16 @@ class ApiExceptionFilter implements ExceptionFilter {
     if (error instanceof InvalidPostError) return HttpStatus.BAD_REQUEST;
     if (error instanceof PostNotFoundError) return HttpStatus.NOT_FOUND;
     if (error instanceof HttpException) return error.getStatus();
-    if (
-      error instanceof Error &&
-      'type' in error &&
-      error.type === 'entity.too.large'
-    ) {
-      return HttpStatus.PAYLOAD_TOO_LARGE;
+    if (error instanceof Error && 'type' in error) {
+      switch (error.type) {
+        case 'entity.parse.failed':
+          return HttpStatus.BAD_REQUEST;
+        case 'entity.too.large':
+          return HttpStatus.PAYLOAD_TOO_LARGE;
+        case 'charset.unsupported':
+        case 'encoding.unsupported':
+          return HttpStatus.UNSUPPORTED_MEDIA_TYPE;
+      }
     }
     return HttpStatus.INTERNAL_SERVER_ERROR;
   }

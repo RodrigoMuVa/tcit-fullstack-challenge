@@ -21,7 +21,7 @@ async function bootstrap(): Promise<void> {
   try {
     configureHttp(app, settings);
     app.enableShutdownHooks();
-    await app.listen(settings.port);
+    await app.listen(settings.port, settings.host);
     console.info(`Posts API listening on port ${settings.port}.`);
   } catch (error) {
     await app.close();

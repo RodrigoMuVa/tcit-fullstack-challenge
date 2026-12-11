@@ -23,8 +23,8 @@ missing values, non-string values, blank values, and names over the schema
 limit return 400. The 150-character rule counts Unicode code points after
 trimming. NUL characters and unpaired UTF-16 surrogates return 400 because
 they cannot be stored as PostgreSQL UTF-8 text. The Express JSON parser
-bounds the request body separately and returns 413 above its default 100 KiB
-limit.
+returns 400 for malformed JSON, 415 for an unsupported charset or content
+encoding, and 413 above its default 100 KiB body limit.
 
 DELETE validates the UUID path parameter and returns 400 for malformed IDs and
 404 for valid IDs with no matching row. Use the common error envelope

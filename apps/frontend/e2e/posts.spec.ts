@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { apiOrigin, postsUrl } from './settings';
 
@@ -130,6 +130,113 @@ test('invalid form and keyboard cancellation leave PostgreSQL unchanged', async 
   expect(network).toEqual(['GET /api/posts']);
 });
 
+test('AUD-02 preserves the draft and reconciles a committed POST after explicit reload', async ({
+  page,
+  posts,
+}) => {
+  const name = posts.freshName();
+  const description = 'Respuesta de creación descartada después de persistir.';
+  const network = browserRequests(page);
+  await page.goto('/');
+  const formFields = form(page);
+  await expect(formFields.create).toBeEnabled();
+  await page.route(
+    postsUrl,
+    async (route) => {
+      const serverResponse = await route.fetch();
+      expect(serverResponse.status()).toBe(201);
+      await route.abort('failed');
+    },
+    { times: 1 },
+  );
+
+  await formFields.name.fill(name);
+  await formFields.description.fill(description);
+  await formFields.create.click();
+  const alert = page.getByRole('alert').filter({ hasText: 'Resultado sin confirmar' });
+  await expect(alert).toContainText('podría haber creado');
+  await expect(alert).toContainText('Se perderán los datos sin guardar del formulario');
+  await expect(formFields.name).toHaveValue(name);
+  await expect(formFields.description).toHaveValue(description);
+  await expect(formFields.create).toBeDisabled();
+  await formFields.name.press('Enter');
+  await expect(page.getByRole('rowheader', { name })).toHaveCount(0);
+  expect(await posts.find(name)).toHaveLength(1);
+  expect(network).toEqual(['GET /api/posts', 'POST /api/posts']);
+
+  await alert.getByRole('button', { name: 'Recargar vista para verificar' }).click();
+  await expect(page.getByRole('rowheader', { name })).toBeVisible();
+  await expect(formFields.create).toBeEnabled();
+  await expect(formFields.name).toHaveValue('');
+  expect(network).toEqual(['GET /api/posts', 'POST /api/posts', 'GET /api/posts']);
+  expect(await posts.find(name)).toHaveLength(1);
+});
+
+test('AUD-02 retains the row and blocks another DELETE after a committed response is lost', async ({
+  page,
+  posts,
+}) => {
+  const target = await posts.seed(posts.freshName(), 'Respuesta de eliminación descartada.');
+  const network = browserRequests(page);
+  await page.goto('/');
+  const remove = page.getByRole('button', { name: `Eliminar ${target.name}` });
+  await expect(remove).toBeEnabled();
+  await page.route(
+    `${postsUrl}/${target.id}`,
+    async (route) => {
+      const serverResponse = await route.fetch();
+      expect(serverResponse.status()).toBe(200);
+      await route.abort('failed');
+    },
+    { times: 1 },
+  );
+  await remove.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar post' }).click();
+  const alert = page.getByRole('alert').filter({ hasText: 'Resultado sin confirmar' });
+  await expect(alert).toContainText('podría haber eliminado');
+  await expect(page.getByRole('rowheader', { name: target.name })).toBeVisible();
+  await expect(remove).toBeDisabled();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await posts.find(target.name)).toEqual([]);
+  expect(network).toEqual(['GET /api/posts', `DELETE /api/posts/${target.id}`]);
+
+  await alert.getByRole('button', { name: 'Recargar vista para verificar' }).click();
+  await expect(form(page).create).toBeEnabled();
+  await expect(page.getByRole('rowheader', { name: target.name })).toHaveCount(0);
+  expect(network).toEqual(['GET /api/posts', `DELETE /api/posts/${target.id}`, 'GET /api/posts']);
+});
+
+async function borderAppearance(field: Locator) {
+  return field.evaluate((input) => {
+    const border = input.closest('.MuiOutlinedInput-root')?.querySelector('fieldset');
+    const surface = input.closest('.MuiPaper-root');
+    if (!border || !surface) throw new Error('Missing field boundary or adjacent surface.');
+    const style = getComputedStyle(border);
+    const foreground = style.borderTopColor.match(/[\d.]+/g)?.map(Number);
+    const background = getComputedStyle(surface)
+      .backgroundColor.match(/[\d.]+/g)
+      ?.map(Number);
+    if (!foreground || !background) throw new Error('Could not read computed border colors.');
+    const alpha = foreground[3] ?? 1;
+    const color = foreground
+      .slice(0, 3)
+      .map((channel, index) => channel * alpha + background[index] * (1 - alpha));
+    function luminance(channels: number[]) {
+      const [r, g, b] = channels.map((channel) => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return r * 0.2126 + g * 0.7152 + b * 0.0722;
+    }
+    const values = [luminance(color), luminance(background.slice(0, 3))];
+    return {
+      color: style.borderTopColor,
+      width: Number.parseFloat(style.borderTopWidth),
+      contrast: (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05),
+    };
+  });
+}
+
 test('responsive table preserves content and actions in desktop and mobile', async ({
   page,
   posts,
@@ -143,25 +250,54 @@ test('responsive table preserves content and actions in desktop and mobile', asy
     'Notas de la retrospectiva',
     'Acciones para mejorar el próximo ciclo de trabajo.',
   );
-  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await expect(page.getByRole('table', { name: 'Publicaciones' })).toBeVisible();
   await expect(form(page).create).toBeEnabled();
-  await expect(page.getByRole('cell', { name: newest.description })).toBeVisible();
-  const desktop = testInfo.outputPath('desktop.png');
-  await page.screenshot({ path: desktop, fullPage: true, animations: 'disabled' });
-  await testInfo.attach('desktop', { path: desktop, contentType: 'image/png' });
 
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await expect(page.getByRole('button', { name: `Eliminar ${newest.name}` })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(768);
+  for (const [layout, width, height] of [
+    ['desktop', 1440, 900],
+    ['tablet', 768, 1024],
+    ['mobile', 390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const row = page.getByRole('row').filter({ hasText: newest.name });
+    await expect(row.getByText(newest.description).filter({ visible: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: `Eliminar ${newest.name}` })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  const row = page.getByRole('row').filter({ hasText: newest.name });
-  await expect(row.getByText(newest.description).filter({ visible: true })).toBeVisible();
-  await expect(row.getByRole('button', { name: `Eliminar ${newest.name}` })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  const mobile = testInfo.outputPath('mobile.png');
-  await page.screenshot({ path: mobile, fullPage: true, animations: 'disabled' });
-  await testInfo.attach('mobile', { path: mobile, contentType: 'image/png' });
+    const fields = [
+      form(page).name,
+      form(page).description,
+      page.getByRole('textbox', { name: 'Filtrar por nombre' }),
+    ];
+    for (const field of fields) {
+      await field.blur();
+      await expect
+        .poll(async () => (await borderAppearance(field)).contrast)
+        .toBeGreaterThanOrEqual(3);
+      await expect.poll(async () => (await borderAppearance(field)).width).toBe(1);
+      const resting = await borderAppearance(field);
+      await field.focus();
+      await expect(field).toBeFocused();
+      await expect
+        .poll(async () => (await borderAppearance(field)).contrast)
+        .toBeGreaterThanOrEqual(3);
+      await expect
+        .poll(async () => (await borderAppearance(field)).width)
+        .toBeGreaterThan(resting.width);
+      await expect.poll(async () => (await borderAppearance(field)).color).not.toBe(resting.color);
+      if (field === fields[0]) {
+        const focused = await borderAppearance(field);
+        console.log(
+          `AUD-07 ${layout} Nombre: resting ${resting.contrast.toFixed(2)}:1, focused ${focused.contrast.toFixed(2)}:1`,
+        );
+      }
+      await field.blur();
+    }
+    const screenshot = testInfo.outputPath(`${layout}.png`);
+    await page.screenshot({ path: screenshot, fullPage: true, animations: 'disabled' });
+    await testInfo.attach(layout, { path: screenshot, contentType: 'image/png' });
+  }
 });

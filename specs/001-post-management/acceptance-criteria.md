@@ -20,3 +20,8 @@ persistence after API restart. Backend suites verify the wire contract,
 including invalid requests and UUIDs. QA-01 passed locally across both
 workspaces and the hosted CI run remains pending. Dependency remediation
 tracking remains in AC-09 and T-07.
+
+The [audit regressions](../../docs/AUDIT.md) extend AC-02 and AC-03 with
+unconfirmed mutation recovery, AC-04 with literal Unicode matching, AC-05
+with late Strict Mode remount responses and explicit reload counts, and AC-08
+with computed control contrast. AC-09 remains open through T-07.

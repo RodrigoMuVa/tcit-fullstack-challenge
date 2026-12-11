@@ -75,3 +75,8 @@ Prisma adapter. Use loopback binding locally, restrict database access in other
 environments, and use an explicit frontend origin if cross-origin access is
 enabled. Render post content as text. Use an isolated test database with
 separate credentials.
+
+The API defaults to a loopback listener. An explicitly published listener needs
+network access controls. CORS controls browser cross-origin access and provides
+no authentication. See [AUD-01 and AUD-03](AUDIT.md) for the listener regression and
+the open dependency finding.

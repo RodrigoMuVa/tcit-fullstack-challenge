@@ -96,13 +96,24 @@ describe('post interactions (UI-01)', () => {
 
   it('preserves input on failure and supports an explicit form reset', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.createPost).mockRejectedValueOnce(new Error('failure'));
+    const config = { headers: new AxiosHeaders() };
+    vi.mocked(api.createPost).mockRejectedValueOnce(
+      new AxiosError('400', undefined, config, undefined, {
+        data: { statusCode: 400, message: 'Invalid request' },
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config,
+      }),
+    );
     renderView();
     await screen.findByText('Aún no hay publicaciones');
     await user.type(nameField(), 'Borrador');
     await user.type(descriptionField(), 'Texto');
     await user.click(createButton());
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo crear la publicación.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'El servidor rechazó los datos de la solicitud.',
+    );
     expect(nameField()).toHaveValue('Borrador');
     expect(descriptionField()).toHaveValue('Texto');
     await user.click(screen.getByRole('button', { name: 'Limpiar formulario' }));
@@ -163,7 +174,7 @@ describe('post interactions (UI-01)', () => {
     const user = userEvent.setup();
     const config = { headers: new AxiosHeaders() };
     const error = new AxiosError('404', undefined, config, undefined, {
-      data: {},
+      data: { statusCode: 404, message: 'Resource not found' },
       status: 404,
       statusText: 'Not Found',
       headers: {},
@@ -220,4 +231,25 @@ describe('view lifecycle under Strict Mode (UI-02)', () => {
     expect(await screen.findByText('Aún no hay publicaciones')).toBeVisible();
     expect(api.getPosts).toHaveBeenCalledTimes(2);
   });
+});
+
+it('isolates a late response from an unmounted Strict Mode view', async () => {
+  const oldRequest = deferred<Post[]>();
+  const newRequest = deferred<Post[]>();
+  vi.mocked(api.getPosts)
+    .mockReturnValueOnce(oldRequest.promise)
+    .mockReturnValueOnce(newRequest.promise);
+
+  const oldView = renderView();
+  expect(api.getPosts).toHaveBeenCalledTimes(1);
+  oldView.unmount();
+
+  renderView();
+  expect(api.getPosts).toHaveBeenCalledTimes(2);
+  await act(() => newRequest.resolve([second]));
+  expect(screen.getByRole('rowheader', { name: second.name })).toBeVisible();
+  await act(() => oldRequest.resolve([first]));
+  expect(screen.getByRole('rowheader', { name: second.name })).toBeVisible();
+  expect(screen.queryByRole('rowheader', { name: first.name })).not.toBeInTheDocument();
+  expect(api.getPosts).toHaveBeenCalledTimes(2);
 });

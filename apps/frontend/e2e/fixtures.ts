@@ -32,6 +32,7 @@ async function startApi(url: URL): Promise<ChildProcess> {
       ...process.env,
       DATABASE_URL: url.href,
       PORT: port,
+      HOST: '127.0.0.1',
       CORS_ORIGIN: frontendOrigin,
       NODE_ENV: 'test',
     },

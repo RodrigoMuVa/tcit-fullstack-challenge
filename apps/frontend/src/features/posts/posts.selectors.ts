@@ -10,7 +10,11 @@ export const selectPostById = selectById;
 export const selectPostTotal = selectTotal;
 
 export const selectVisiblePosts = createSelector(
-  [selectAll, (_state: RootState, filter: string) => filter.trim().toLowerCase()],
-  (posts, filter) =>
-    filter ? posts.filter(({ name }) => name.toLowerCase().includes(filter)) : posts,
+  [selectAll, (_state: RootState, filter: string) => filter.trim()],
+  (posts, filter) => {
+    if (!filter) return posts;
+    const literal = filter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(literal, 'iu');
+    return posts.filter(({ name }) => pattern.test(name));
+  },
 );

@@ -188,6 +188,21 @@ describe('Posts HTTP API (HTTP-01–03)', () => {
       .expect(400, invalidRequest);
   });
 
+  it.each([
+    ['Content-Type', 'application/json; charset=iso-8859-1'],
+    ['Content-Encoding', 'unsupported-test-encoding'],
+  ])('returns a public 415 for unsupported %s', async (header, value) => {
+    await http()
+      .post('/api/posts')
+      .type('json')
+      .set(header, value)
+      .send('{"name":"test","description":"body"}')
+      .expect(415, {
+        statusCode: 415,
+        message: 'Unsupported request encoding',
+      });
+  });
+
   it('bounds the JSON request body independently of validation', async () => {
     await http()
       .post('/api/posts')
@@ -252,6 +267,32 @@ describe('Posts HTTP API (HTTP-01–03)', () => {
         .expect(404, notFound);
     } finally {
       await instance.app.close();
+    }
+  });
+});
+
+describe('unexpected infrastructure errors (AUD-05)', () => {
+  it('returns a generic 500 and ignores a status on an unknown exception', async () => {
+    const failure = Object.assign(
+      new Error('synthetic private persistence detail'),
+      { status: 415 },
+    );
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue({ post: { findMany: jest.fn().mockRejectedValue(failure) } })
+      .compile();
+    const app = module.createNestApplication<NestExpressApplication<Server>>({
+      bodyParser: false,
+      logger: false,
+    });
+    try {
+      configureHttp(app, { frontendOrigin, swaggerEnabled: false });
+      await app.listen(0, '127.0.0.1');
+      await request(app.getHttpServer())
+        .get('/api/posts')
+        .expect(500, { statusCode: 500, message: 'Internal server error' });
+    } finally {
+      await app.close();
     }
   });
 });

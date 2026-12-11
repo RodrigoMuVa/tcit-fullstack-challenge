@@ -25,6 +25,7 @@ interface PostsListProps {
   status: PostsState['listStatus'];
   error: string | null;
   deleting: PostsState['deleting'];
+  deleteUncertain: PostsState['deleteUncertain'];
   onSelect: (id: string) => void;
   headingRef: Ref<HTMLHeadingElement>;
 }
@@ -37,6 +38,7 @@ export function PostsList({
   status,
   error,
   deleting,
+  deleteUncertain,
   onSelect,
   headingRef,
 }: PostsListProps) {
@@ -106,7 +108,12 @@ export function PostsList({
       )}
       {status === 'succeeded' &&
         (posts.length ? (
-          <PostTable posts={posts} deleting={deleting} onSelect={onSelect} />
+          <PostTable
+            posts={posts}
+            deleting={deleting}
+            deleteUncertain={deleteUncertain}
+            onSelect={onSelect}
+          />
         ) : (
           <Stack
             role="status"

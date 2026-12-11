@@ -12,7 +12,9 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4317',
+    command:
+      'vite build --outDir node_modules/.cache/posts-e2e --emptyOutDir && ' +
+      'vite preview --outDir node_modules/.cache/posts-e2e --host 127.0.0.1 --port 4317 --strictPort',
     url: frontendOrigin,
     env: { VITE_API_URL: `${apiOrigin}/api` },
     reuseExistingServer: false,

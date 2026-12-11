@@ -7,6 +7,8 @@ export interface PostsState extends EntityState<Post, string> {
   listError: string | null;
   creating: boolean;
   deleting: Partial<Record<string, true>>;
+  createUncertain: boolean;
+  deleteUncertain: Partial<Record<string, true>>;
 }
 
 export const postsAdapter = createEntityAdapter<Post>({
@@ -23,6 +25,8 @@ const initialState: PostsState = postsAdapter.getInitialState({
   listError: null,
   creating: false,
   deleting: {},
+  createUncertain: false,
+  deleteUncertain: {},
 });
 
 export const postsReducer = createSlice({
@@ -40,7 +44,10 @@ export const postsReducer = createSlice({
       })
       .addCase(loadPosts.rejected, (state, { payload }) => {
         state.listStatus = 'failed';
-        state.listError = payload ?? 'No se pudieron cargar las publicaciones.';
+        state.listError =
+          payload?.kind === 'rejected'
+            ? payload.message
+            : 'No se pudieron cargar las publicaciones.';
       })
       .addCase(addPost.pending, (state) => {
         state.creating = true;
@@ -49,8 +56,9 @@ export const postsReducer = createSlice({
         postsAdapter.upsertOne(state, payload);
         state.creating = false;
       })
-      .addCase(addPost.rejected, (state) => {
+      .addCase(addPost.rejected, (state, { payload }) => {
         state.creating = false;
+        state.createUncertain = payload?.kind !== 'rejected';
       })
       .addCase(removePost.pending, (state, { meta }) => {
         state.deleting[meta.arg] = true;
@@ -59,8 +67,9 @@ export const postsReducer = createSlice({
         postsAdapter.removeOne(state, payload.id);
         delete state.deleting[meta.arg];
       })
-      .addCase(removePost.rejected, (state, { meta }) => {
+      .addCase(removePost.rejected, (state, { meta, payload }) => {
         delete state.deleting[meta.arg];
+        if (payload?.kind !== 'rejected') state.deleteUncertain[meta.arg] = true;
       });
   },
 }).reducer;

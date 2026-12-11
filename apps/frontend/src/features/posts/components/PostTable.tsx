@@ -15,13 +15,14 @@ import type { Post } from '../post';
 interface PostTableProps {
   posts: Post[];
   deleting: Partial<Record<string, true>>;
+  deleteUncertain: Partial<Record<string, true>>;
   onSelect: (id: string) => void;
 }
 
 const desktopDescription = { display: { xs: 'none', sm: 'table-cell' } };
 const postText = { overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' };
 
-export function PostTable({ posts, deleting, onSelect }: PostTableProps) {
+export function PostTable({ posts, deleting, deleteUncertain, onSelect }: PostTableProps) {
   return (
     <TableContainer>
       <Table aria-label="Publicaciones" sx={{ tableLayout: 'fixed' }}>
@@ -63,7 +64,7 @@ export function PostTable({ posts, deleting, onSelect }: PostTableProps) {
                 <IconButton
                   aria-label={`Eliminar ${post.name}`}
                   color="error"
-                  disabled={deleting[post.id]}
+                  disabled={deleting[post.id] || deleteUncertain[post.id]}
                   onClick={() => onSelect(post.id)}
                 >
                   <DeleteOutlineRounded fontSize="small" />

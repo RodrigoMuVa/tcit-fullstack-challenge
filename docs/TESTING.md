@@ -32,8 +32,8 @@ maps their identifiers to requirements and tasks.
    Keep the listener active through the final UI assertion.
 
 Verify genuine re-entry separately so its expected second GET does not alter
-the workflow count. Use an actual runtime Strict Mode test in UI-02 because
-production builds do not perform the development replay.
+the workflow count. UI-02 uses React in development mode to verify Strict Mode
+replay, including a response from an unmounted view arriving after a new view loads.
 
 ## Test isolation
 
@@ -42,8 +42,7 @@ backend suites. Supply `TEST_DATABASE_URL` through the environment. Tests
 require that explicit variable, check the database name in the URL, and verify
 `current_database()` before serving test requests or cleaning fixtures. The
 tests remove only their recorded post IDs. Run the suites serially against a
-dedicated database. Browser tests should also use an isolated database once
-implemented.
+dedicated database. The browser suite uses a separate database.
 
 For the local Compose service, create the test database once if it is absent.
 
@@ -136,7 +135,10 @@ npm exec -w frontend -- playwright install chromium --only-shell
 npm run test:e2e -w frontend
 ```
 
-Playwright starts Vite on 4317 and the compiled API on 4300. The fixture
+Playwright builds the frontend with the test API URL into
+`node_modules/.cache/posts-e2e` in the frontend workspace. Vite preview serves
+that output on 4317 while a development server can continue on 5173. The test
+runner starts the compiled API on 4300. The fixture
 verifies the target URL and PostgreSQL's `current_database()` before
 starting the API. It closes only the processes it owns and deletes its own
 fixture IDs or uniquely named posts. Browser network assertions count only
@@ -159,3 +161,17 @@ produced no API requests. E2E-02 recorded one GET for each actual view load.
 The responsive check preserved content and actions at desktop, tablet and
 mobile widths. The workflow checks were exercised locally. The first hosted
 GitHub Actions run remains pending.
+
+### Remediation verification
+
+The increment passed 22 backend unit tests, 27 backend integration tests,
+36 frontend tests and six Chromium tests. The two uncertain-mutation scenarios
+forward the write to the real API and discard only its successful response.
+They verify persistence directly and assert one browser GET before recovery
+and one additional GET after the user explicitly reloads. The existing E2E-01
+test retains its exact one GET, one POST and one DELETE assertion.
+
+The responsive test checks computed borders of the name, description and
+filter fields at 1440, 768 and 390 px. It records screenshots at those widths,
+checks contrast of at least 3:1 in resting and focused states, and verifies that
+focus changes border color and width. See the [audit register](AUDIT.md).

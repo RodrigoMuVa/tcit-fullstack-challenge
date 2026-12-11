@@ -83,6 +83,9 @@ describe('posts state (FE-01)', () => {
     request.reject(new Error('write failed'));
     expect(addPost.rejected.match(await create)).toBe(true);
     expect(store.getState().posts.creating).toBe(false);
+    expect(store.getState().posts.createUncertain).toBe(true);
+    await store.dispatch(addPost(first));
+    expect(api.createPost).toHaveBeenCalledTimes(1);
     expect(selectVisiblePosts(store.getState(), '')).toEqual([first, second]);
     expect(api.getPosts).toHaveBeenCalledTimes(1);
   });
@@ -109,6 +112,9 @@ describe('posts state (FE-01)', () => {
     await store.dispatch(loadPosts());
     const result = await store.dispatch(removePost(first.id));
     expect(removePost.rejected.match(result)).toBe(true);
+    expect(store.getState().posts.deleteUncertain[first.id]).toBe(true);
+    await store.dispatch(removePost(first.id));
+    expect(api.deletePost).toHaveBeenCalledTimes(1);
     expect(store.getState().posts.deleting[first.id]).toBeUndefined();
     expect(selectVisiblePosts(store.getState(), '')).toEqual([first, second]);
     expect(api.getPosts).toHaveBeenCalledTimes(1);
@@ -120,11 +126,31 @@ describe('posts state (FE-01)', () => {
     const state = store.getState();
     const matching = selectVisiblePosts(state, '  VERA ');
     expect(matching).toEqual([first]);
-    expect(selectVisiblePosts(state, 'vera')).toBe(matching);
+    expect(selectVisiblePosts(state, 'VERA')).toBe(matching);
+    expect(selectVisiblePosts(state, 'vera')).toEqual(matching);
     expect(selectVisiblePosts(state, 'description')).toEqual([]);
     expect(selectVisiblePosts(state, '')).toEqual([first, second]);
     expect(api.getPosts).toHaveBeenCalledTimes(1);
     expect(api.createPost).not.toHaveBeenCalled();
     expect(api.deletePost).not.toHaveBeenCalled();
+  });
+});
+
+describe('literal Unicode filter (AUD-06)', () => {
+  it('matches all sigma variants and treats regex metacharacters as literal text', async () => {
+    const sigma = { ...first, name: 'Plan ΟΣ [a.*]+?' };
+    const store = makeStore();
+    vi.mocked(api.getPosts).mockResolvedValueOnce([sigma, second]);
+    await store.dispatch(loadPosts());
+    const state = store.getState();
+    for (const query of ['Σ', 'σ', 'ς', '[A.*]+?', 'plan οσ']) {
+      expect(selectVisiblePosts(state, query)).toEqual([sigma]);
+    }
+    for (const query of ['[x]', '^Plan', 'Notas.*', 'sin resultado']) {
+      expect(selectVisiblePosts(state, query)).toEqual([]);
+    }
+    expect(selectVisiblePosts(state, '   ')).toEqual([sigma, second]);
+    expect(selectVisiblePosts(state, '')).toEqual([sigma, second]);
+    expect(api.getPosts).toHaveBeenCalledTimes(1);
   });
 });

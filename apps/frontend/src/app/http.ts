@@ -16,9 +16,37 @@ export function requestError(error: unknown, fallback: string): string {
       return 'El servidor rechazó los datos de la solicitud.';
     case 404:
       return 'La publicación ya no está disponible en el servidor.';
+    case 415:
+      return 'El servidor no acepta la codificación de la solicitud.';
     case 413:
       return 'La publicación excede el tamaño que acepta el servidor.';
     default:
       return fallback;
   }
+}
+
+export type MutationFailure = { kind: 'rejected'; message: string } | { kind: 'uncertain' };
+
+export function mutationFailure(
+  error: unknown,
+  method: 'POST' | 'DELETE',
+  fallback: string,
+): MutationFailure {
+  const response = axios.isAxiosError<unknown>(error) ? error.response : undefined;
+  const body = response?.data;
+  // Only known rejections in our API's error envelope prove that the write did not run.
+  if (
+    response &&
+    ([400, 413, 415].includes(response.status) ||
+      (method === 'DELETE' && response.status === 404)) &&
+    body !== null &&
+    typeof body === 'object' &&
+    'statusCode' in body &&
+    body.statusCode === response.status &&
+    'message' in body &&
+    typeof body.message === 'string'
+  ) {
+    return { kind: 'rejected', message: requestError(error, fallback) };
+  }
+  return { kind: 'uncertain' };
 }

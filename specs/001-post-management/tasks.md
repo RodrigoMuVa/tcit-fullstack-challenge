@@ -36,3 +36,9 @@ See [backend validation](../../docs/TESTING.md#backend-validation) for commands.
   checks passed locally. The first hosted workflow run remains pending.
 
 See [frontend validation](../../docs/TESTING.md#frontend-validation) for commands.
+
+## Audit remediation
+
+The [audit register](../../docs/AUDIT.md) records the verified remediation for
+AUD-01, AUD-02 and AUD-04 through AUD-07. AUD-03 stays open under T-07. The
+frontend and backend feature tasks retain their completed status.

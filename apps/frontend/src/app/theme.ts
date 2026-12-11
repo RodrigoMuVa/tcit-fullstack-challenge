@@ -27,6 +27,16 @@ export const theme = createTheme({
       styleOverrides: { root: { minHeight: 44 } },
     },
     MuiIconButton: { styleOverrides: { root: { minWidth: 44, minHeight: 44 } } },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          '&:not(.Mui-disabled):not(.Mui-error):not(.Mui-focused) .MuiOutlinedInput-notchedOutline':
+            {
+              borderColor: '#687f76',
+            },
+        },
+      },
+    },
     MuiTableCell: { styleOverrides: { root: { borderColor: '#e7eeea' } } },
   },
 });

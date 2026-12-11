@@ -25,7 +25,7 @@ The posts feature lives under `apps/frontend/src/features/posts/`. The app layer
 
 The responsive layout puts the form beside the table on desktop and above it on smaller screens. The mobile table presents the description inside the row header while retaining the delete action. Loading and mutation feedback use announcements, and an empty collection has a different message from zero filter matches.
 
-The slice normalizes posts with `createEntityAdapter` and maintains API ordering. `createSelector` derives case-insensitive substring matches from the Redux snapshot. The mutation thunks upsert or remove the post from the successful response. Rejected mutations preserve entities, including DELETE 404, and show a public error. Thunk conditions reject overlapping create submissions and duplicate deletes of a pending ID.
+The slice normalizes posts with `createEntityAdapter` and maintains API ordering. `createSelector` derives literal, Unicode case-insensitive substring matches from the Redux snapshot. The mutation thunks upsert or remove the post from the successful response. Rejected mutations preserve entities, including DELETE 404. Known API rejections show a public error. A timeout, transport loss or unexpected response can occur after persistence. An uncertain create locks creation for the rest of the view and preserves the draft. An uncertain delete locks that ID and retains its entity. A persistent alert offers an explicit page reload and explains that unsaved form input will be lost. Thunk conditions also prevent overlapping creates and duplicate deletes of a pending ID.
 
 ### View lifecycle
 

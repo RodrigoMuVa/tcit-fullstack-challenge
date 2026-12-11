@@ -16,6 +16,7 @@ import {
   ApiParam,
   ApiPayloadTooLargeResponse,
   ApiTags,
+  ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
 import { CreatePostUseCase } from '../application/create-post.use-case';
 import { DeletePostUseCase } from '../application/delete-post.use-case';
@@ -42,6 +43,7 @@ export class PostsController {
   @ApiCreatedResponse({ type: PostResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiPayloadTooLargeResponse({ type: ApiErrorDto })
+  @ApiUnsupportedMediaTypeResponse({ type: ApiErrorDto })
   async create(@Body() input: CreatePostDto): Promise<PostResponseDto> {
     return PostResponseDto.fromDomain(await this.createPost.execute(input));
   }

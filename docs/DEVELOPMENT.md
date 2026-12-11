@@ -32,8 +32,10 @@ outside that namespace. Restart Vite after changing environment values.
 The application and tool configuration both enable TypeScript strict mode.
 The existing frontend tool configuration still resolves `@types/node` 26,
 while the project runs on Node 24.15.0. This increment preserves the existing
-dependency version. Type checking, build and browser tooling were exercised
-on Node 24.
+dependency version. In a separately authorized dependency increment, align the
+frontend to the backend's Node 24 types, refresh the lockfile, then run both
+typechecks, builds and Playwright on Node 24. This keeps the type surface aligned
+with the runtime without changing the runtime version.
 
 ## Backend setup
 
@@ -43,11 +45,21 @@ The generation step also works in build-only CI without a database connection
 or database credentials. The integration job requires a migrated test database.
 
 Startup loads the root `.env`, with existing process environment values taking
-precedence. Set a direct PostgreSQL `DATABASE_URL`. `PORT` defaults to 3000 and
-`CORS_ORIGIN` defaults to `http://localhost:5173`. Set `CORS_ORIGIN` to one
+precedence. Set a direct PostgreSQL `DATABASE_URL`. `HOST` accepts an IPv4 or
+IPv6 address and defaults to `127.0.0.1`. Set `HOST=0.0.0.0` explicitly if a
+container needs to receive traffic through a published port. Restrict access at
+the deployment boundary. `PORT` defaults to 3000 and `CORS_ORIGIN` defaults to
+`http://localhost:5173`. Set `CORS_ORIGIN` to one
 HTTP(S) origin without a path or trailing slash. Set `NODE_ENV=development`
 to expose Swagger. Start with `npm run start:dev -w backend`, or build with
 `npm run build -w backend` and run `npm run start:prod -w backend`.
+
+## Browser test server
+
+Playwright builds with the test API URL into `apps/frontend/node_modules/.cache/posts-e2e`
+and serves it with Vite preview on `127.0.0.1:4317`. The development server
+can continue on 5173. This avoids Vite's second-dev-server lock with the existing
+protection enabled. The test API uses port 4300. See [browser tests](TESTING.md#browser-suite).
 
 ## Local database
 
