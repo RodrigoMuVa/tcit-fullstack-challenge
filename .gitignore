@@ -37,3 +37,6 @@ AGENTS.local.md
 # Temporary files
 *.tmp
 .cache/
+
+# Prisma generated client
+apps/backend/src/generated/prisma/

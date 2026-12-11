@@ -117,3 +117,16 @@ and feature specifications synchronized with the code.
 
 All implementation decisions must be understandable
 and explainable during a technical interview.
+
+## Specification and Skills
+
+Start with [requirements](docs/REQUIREMENTS.md) and the feature
+[specification](specs/001-post-management/spec.md). Follow the
+[implementation plan](specs/001-post-management/plan.md) and record evidence
+against the [task list](specs/001-post-management/tasks.md) and
+[acceptance criteria](specs/001-post-management/acceptance-criteria.md).
+Use the relevant project skill under `.agents/skills/`. See
+[development guidance](docs/DEVELOPMENT.md) for shared discovery and commands.
+
+Treat the original challenge requirements as authoritative. Keep proposed
+implementation decisions and verified repository behavior clearly identified.

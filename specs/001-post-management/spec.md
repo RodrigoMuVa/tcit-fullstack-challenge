@@ -1,68 +1,24 @@
-# Feature 001: Post Management
+# Feature 001 — Post Management
 
-## User Story 1: List Posts
+Status: specified. The posts feature is pending implementation.
 
-As a user, I want to view all existing posts.
+| Story         | User outcome                                                                                     | Requirements                           |
+| ------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| List posts    | As a user, I can see the name and description of every saved post when I open the view.          | FR-001, FR-007, TR-007                 |
+| Create a post | As a user, I can submit a name and description and see the stored post appear.                   | FR-002, FR-005, FR-007, TR-004, TR-007 |
+| Delete a post | As a user, I can confirm deletion and see the deleted post disappear.                            | FR-003, FR-006, TR-004, TR-007         |
+| Filter posts  | As a user, I can find posts by part of their name and clear the filter to see the complete list. | FR-004, FR-007, TR-007                 |
 
-### Acceptance Criteria
+The form rejects blank values, including whitespace-only input. The filter
+matches partial names without case sensitivity. The view provides loading,
+error, empty collection and no-match states. Mutations produce feedback and
+leave the list unchanged on failure.
 
-- Fetch all posts once when the view loads.
-- Store the response in Redux.
-- Display name and description.
-- Display an empty state when no posts exist.
-- Display an error state when loading fails.
+For a successful view visit, initial load, create, filter, clear and delete
+produce one list GET, one POST and one DELETE. Strict Mode effect replay
+shares the same list attempt. A genuine re-entry starts a new attempt.
 
-## User Story 2: Create Post
-
-As a user, I want to create a post.
-
-### Acceptance Criteria
-
-- Name and description are required.
-- Reject whitespace-only input.
-- Persist the post in PostgreSQL.
-- Return the created post from the API.
-- Add the returned post to Redux.
-- Do not refetch the complete list.
-
-## User Story 3: Delete Post
-
-As a user, I want to delete an existing post.
-
-### Acceptance Criteria
-
-- Allow deletion of an existing post.
-- Remove the post from PostgreSQL.
-- Return the deleted post from the API.
-- Remove the returned post from Redux.
-- Do not refetch the complete list.
-- Handle nonexistent posts with HTTP 404.
-
-## User Story 4: Filter Posts
-
-As a user, I want to filter posts by name.
-
-### Acceptance Criteria
-
-- Filtering is case-insensitive.
-- Filtering supports partial name matching.
-- Filtering operates exclusively on Redux state.
-- Clearing the filter restores all posts.
-- Filtering never triggers an HTTP request.
-
-## Critical Integration Scenario
-
-Given the application has successfully loaded:
-
-1. Create a post.
-2. Filter by its name.
-3. Clear the filter.
-4. Delete the post.
-
-Expected network requests:
-
-- GET /api/posts: 1
-- POST /api/posts: 1
-- DELETE /api/posts/:id: 1
-
-No additional GET requests are allowed.
+See [requirements](../../docs/REQUIREMENTS.md) for scope,
+[API contract](../../docs/API.md) for payloads,
+[acceptance criteria](acceptance-criteria.md) for observable outcomes and
+[plan](plan.md) for the implementation sequence.

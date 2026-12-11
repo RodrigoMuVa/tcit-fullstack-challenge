@@ -14,3 +14,9 @@
 - @docs/REQUIREMENTS.md
 - @docs/ARCHITECTURE.md
 - @specs/001-post-management/spec.md
+
+## Project Skills
+
+Claude Code discovers project skills under `.claude/skills/`. Each entry
+links to its canonical skill in `.agents/skills/`. See
+[development guidance](docs/DEVELOPMENT.md#project-skills) for maintenance.

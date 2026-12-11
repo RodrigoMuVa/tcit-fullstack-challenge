@@ -20,10 +20,19 @@
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
-    "db:logs": "docker compose logs -f postgres"
+    "db:logs": "docker compose logs -f postgres",
+    "db:generate": "npm run prisma:generate -w apps/backend",
+    "db:validate": "npm run prisma:validate -w apps/backend",
+    "db:migrate": "npm run prisma:migrate -w apps/backend --",
+    "db:deploy": "npm run prisma:deploy -w apps/backend",
+    "db:status": "npm run prisma:status -w apps/backend",
+    "db:studio": "npm run prisma:studio -w apps/backend"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
     "prettier": "^3.10.2"
+  },
+  "overrides": {
+    "effect": "3.22.1"
   }
 }
