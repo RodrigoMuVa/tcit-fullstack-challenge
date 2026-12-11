@@ -4,9 +4,9 @@
 
 The root npm workspace owns the lockfile and scripts. The active workspaces
 are `apps/backend` and `apps/frontend`. The `packages/*` pattern currently
-has no workspace. Both apps are still scaffolds. The frontend entry point
-already enables Strict Mode. Nest startup defaults to port 3000. Prisma is
-configured, and the initial migration is applied locally.
+has no workspace. The NestJS workspace implements posts and the frontend remains
+scaffolded with React Strict Mode enabled. The initial Prisma migration is
+applied locally.
 
 | Area               | Installed versions                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------- |
@@ -20,21 +20,26 @@ Vitest, React Testing Library, Playwright and GitHub Actions are planned.
 
 ## Configuration follow-ups
 
-- Declare strict mode explicitly in the backend and both frontend TypeScript
-  configs. The backend currently enables only selected strict checks. The
-  frontend does not declare strict mode and relies on compiler defaults.
-- Align frontend Node types (26) with the Node 24 runtime where applicable.
-  Review TypeScript and ESLint version alignment separately from feature work.
-  Workspace-specific Node and browser lint rules are expected.
-- Prettier is declared at root and in the backend and currently resolves to one
-  installation. The backend has a separate nearest Prettier config and an
-  ESLint line-ending override. The frontend scaffold uses a different style.
-  Consolidate formatting deliberately and keep format churn separate.
-- The backend lint script uses `--fix`. Add a read-only CI entry point and
-  exclude generated Prisma sources from authored-source lint. The read-only
-  baseline lint reports nine Prettier errors in generated files. Authored-source
-  lint reports one unhandled bootstrap promise warning. The root test
-  script uses `--if-present`, so CI should explicitly require each planned suite.
+- The backend declares strict mode, and `npm run lint -w backend` is read-only.
+  ESLint and Prettier ignore the generated client. The frontend strict settings,
+  its Node 26 types versus the Node 24 runtime, and cross-workspace formatting
+  alignment are follow-ups.
+- The root test script uses `--if-present`. CI should explicitly require each
+  planned suite.
+
+## Backend setup
+
+Run `npm ci` at the repository root on a fresh checkout. Run
+`npm run db:generate` before backend lint, type checking, tests and builds.
+The generation step also works in build-only CI without a database connection
+or database credentials. The integration job requires a migrated test database.
+
+Startup loads the root `.env`, with existing process environment values taking
+precedence. Set a direct PostgreSQL `DATABASE_URL`. `PORT` defaults to 3000 and
+`CORS_ORIGIN` defaults to `http://localhost:5173`. Set `CORS_ORIGIN` to one
+HTTP(S) origin without a path or trailing slash. Set `NODE_ENV=development`
+to expose Swagger. Start with `npm run start:dev -w backend`, or build with
+`npm run build -w backend` and run `npm run start:prod -w backend`.
 
 ## Local database
 

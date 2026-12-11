@@ -1,14 +1,26 @@
 # Implementation Tasks
 
-| ID   | State   | Task                                                                                                            | Prerequisites  | Acceptance                 |
-| ---- | ------- | --------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------- |
-| T-01 | Pending | Enable explicit backend strict mode and implement Post, validation, repository port and use cases.              | SDD baseline   | AC-02, AC-03, AC-07        |
-| T-02 | Pending | Implement Prisma lifecycle, repository mapping, ordering and atomic deletion. Run PostgreSQL integration tests. | T-01           | AC-01, AC-02, AC-03, AC-06 |
-| T-03 | Pending | Wire posts module, REST DTOs, error mapping and Swagger. Run HTTP contract tests.                               | T-01, T-02     | AC-01, AC-02, AC-03, AC-07 |
-| T-04 | Pending | Enable frontend strict mode and implement typed store, list lifecycle, mutation thunks and selector.            | T-03           | AC-04, AC-05, AC-07        |
-| T-05 | Pending | Add Material UI form, filter, list, feedback and deletion confirmation. Test interactions.                      | T-04           | AC-02, AC-03, AC-04, AC-08 |
-| T-06 | Pending | Run Playwright against real services and add GitHub Actions quality gates.                                      | T-03, T-05     | AC-05, AC-06, AC-07, AC-08 |
-| T-07 | Pending | Review audit disposition and evaluate compatible dependency remediation in a separately authorized increment.   | Baseline audit | AC-09                      |
+| ID   | State    | Task                                                                                                            | Prerequisites  | Acceptance                 |
+| ---- | -------- | --------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------- |
+| T-01 | Complete | Enable explicit backend strict mode and implement Post, validation, repository port and use cases.              | SDD baseline   | AC-02, AC-03, AC-07        |
+| T-02 | Complete | Implement Prisma lifecycle, repository mapping, ordering and atomic deletion. Run PostgreSQL integration tests. | T-01           | AC-01, AC-02, AC-03, AC-06 |
+| T-03 | Complete | Wire posts module, REST DTOs, error mapping and Swagger. Run HTTP contract tests.                               | T-01, T-02     | AC-01, AC-02, AC-03, AC-07 |
+| T-04 | Pending  | Enable frontend strict mode and implement typed store, list lifecycle, mutation thunks and selector.            | T-03           | AC-04, AC-05, AC-07        |
+| T-05 | Pending  | Add Material UI form, filter, list, feedback and deletion confirmation. Test interactions.                      | T-04           | AC-02, AC-03, AC-04, AC-08 |
+| T-06 | Pending  | Run Playwright against real services and add GitHub Actions quality gates.                                      | T-03, T-05     | AC-05, AC-06, AC-07, AC-08 |
+| T-07 | Pending  | Review audit disposition and evaluate compatible dependency remediation in a separately authorized increment.   | Baseline audit | AC-09                      |
 
 The [acceptance matrix](acceptance-criteria.md) links these tasks to the
 challenge requirements and planned tests.
+
+## Backend verification
+
+- T-01 passed the strict backend typecheck and BE-01 domain and application tests.
+- T-02 passed DB-01 against PostgreSQL 17 with the tracked migration. A fresh
+  connection read the persisted row, ordering was deterministic and concurrent
+  deletion returned the row to one caller.
+- T-03 passed HTTP-01 through HTTP-03. The compiled API also passed a temporary
+  process smoke test covering all three methods, Swagger, persistence across
+  process restart and connection release after SIGTERM.
+
+See [backend validation](../../docs/TESTING.md#backend-validation) for commands.

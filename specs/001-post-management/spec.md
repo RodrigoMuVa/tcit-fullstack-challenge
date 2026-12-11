@@ -1,6 +1,6 @@
 # Feature 001 — Post Management
 
-Status: specified. The posts feature is pending implementation.
+Status: posts API implemented. The posts view is pending implementation.
 
 | Story         | User outcome                                                                                     | Requirements                           |
 | ------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------- |

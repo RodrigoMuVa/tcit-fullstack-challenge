@@ -1,6 +1,7 @@
 # Testing Strategy
 
-Feature tests are planned. The [acceptance matrix](../specs/001-post-management/acceptance-criteria.md)
+BE-01, DB-01 and HTTP-01 through HTTP-03 are implemented. Frontend, browser
+and CI checks are planned. The [acceptance matrix](../specs/001-post-management/acceptance-criteria.md)
 maps their identifiers to requirements and tasks.
 
 | ID      | Layer and runner                            | Evidence                                                                                                                                                                   |
@@ -37,26 +38,62 @@ production builds do not perform the development replay.
 
 ## Test isolation
 
-Provision a dedicated PostgreSQL database for integration and browser tests.
-Supply its connection string through environment injection, apply tracked
-migrations with `npm run db:deploy` and assert the target is the intended test
-database before cleanup. Isolate workers by database or run DB suites serially.
-Use fixture IDs for deterministic cleanup and unique names per scenario. Reuse
-the production app's HTTP setup for endpoint tests. Mock the API transport only
-in frontend unit and component tests.
+Provision an empty PostgreSQL database named `tcit_challenge_test` for the
+backend suites. Supply `TEST_DATABASE_URL` through the environment. Tests
+require that explicit variable, check the database name in the URL, and verify
+`current_database()` before serving test requests or cleaning fixtures. The
+tests remove only their recorded post IDs. Run the suites serially against a
+dedicated database. Browser tests should also use an isolated database once
+implemented.
 
-## Available scaffold checks
+For the local Compose service, create the test database once if it is absent.
 
 ```sh
-npm run build
-npm run lint -w frontend
-(cd apps/backend && ../../node_modules/.bin/eslint '{src,apps,libs,test}/**/*.ts' --ignore-pattern src/generated/prisma/)
-./node_modules/.bin/tsc --noEmit --incremental false -p apps/backend/tsconfig.build.json
-npm run test -w backend -- --runInBand
-npm run test:e2e -w backend -- --runInBand
-npm run db:validate
-npm run db:status
+docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" tcit_challenge_test'
 ```
 
-The frontend build includes `tsc -b`. Add explicit Vitest and Playwright
-scripts when those suites are introduced.
+Set `TEST_DATABASE_URL` through your local secret tooling or CI environment. For
+migration commands only, set `DATABASE_URL` explicitly to the same test URL.
+
+```sh
+: "${TEST_DATABASE_URL:?Set the dedicated test database URL first}"
+node -e 'if (new URL(process.env.TEST_DATABASE_URL).pathname !== "/tcit_challenge_test") process.exit(1)' &&
+  DATABASE_URL="$TEST_DATABASE_URL" npm run db:deploy &&
+  DATABASE_URL="$TEST_DATABASE_URL" npm run db:status
+```
+
+## Backend validation
+
+```sh
+npm run db:validate
+npm run db:generate
+npm run lint -w backend
+npm run format:check -w backend
+npm run typecheck -w backend
+npm run test -w backend -- --runInBand
+npm run test:cov -w backend -- --runInBand
+npm run test:integration -w backend -- --coverage
+npm run build -w backend
+```
+
+`test:integration` runs DB-01 and the HTTP suite. For HTTP only, run
+`npm run test:e2e -w backend`. The integration scripts enable Node VM modules
+for Prisma's dynamic imports in Jest and run serially. Unit coverage is
+scoped to the posts domain and application. Integration coverage includes
+authored backend code and excludes the generated client.
+
+The repository suite verifies persisted rows through a fresh connection,
+deterministic order and concurrent delete behavior. The HTTP suite verifies
+the posts survive closing and reopening the Nest application, validates exact
+camelCase response shapes and checks Swagger routes and CORS.
+
+## Backend verification results
+
+The backend increment passed 16 unit tests, 4 repository integration tests
+and 20 HTTP tests against PostgreSQL 17. Unit coverage for the domain and
+application was 100% for statements, branches, functions and lines.
+Integration coverage for authored backend code was 80.66% statements,
+67.36% branches, 86.48% functions and 79.28% lines. The separate smoke test
+of the compiled server verified Swagger, the three routes, persistence after
+a process restart and release of the temporary backend's database connections
+after SIGTERM.

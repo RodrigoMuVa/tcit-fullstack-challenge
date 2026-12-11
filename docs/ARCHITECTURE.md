@@ -1,23 +1,23 @@
 # Software Architecture
 
-This is the target architecture. See [development](DEVELOPMENT.md) for the current baseline and [decision records](adr) for trade-offs.
+The backend section describes the implemented API. The frontend section describes the target design. See [development](DEVELOPMENT.md) for the current baseline and [decision records](adr) for trade-offs.
 
 ## Backend
 
-Place the posts feature under `apps/backend/src/posts/`.
+The posts feature lives under `apps/backend/src/posts/`.
 
-| Layer          | Responsibility                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------ |
-| Domain         | Post type, field invariants, repository port and framework-independent errors              |
-| Application    | `CreatePost`, `DeletePost`, `ListPosts` with constructor-injected repository               |
-| Infrastructure | Prisma service, PostgreSQL adapter and mapping between database rows and domain posts      |
-| Presentation   | Nest controller, request and response DTOs, validation, HTTP error translation and Swagger |
+| Layer          | Responsibility                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| Domain         | Post type, field invariants, repository port and framework-independent errors                     |
+| Application    | `CreatePostUseCase`, `DeletePostUseCase`, `ListPostsUseCase` with constructor-injected repository |
+| Infrastructure | Prisma service, PostgreSQL adapter and mapping between database rows and domain posts             |
+| Presentation   | Nest controller, request and response DTOs, validation, HTTP error translation and Swagger        |
 
-Use a plain TypeScript repository port with `create(input): Promise<Post>`, `deleteById(id): Promise<Post \| null>` and `list(): Promise<Post[]>`. Use cases expose `execute` with the corresponding input and result. Creation trims and validates fields before writing. Deletion maps a missing row to a typed application-facing error. List returns all rows ordered by `createdAt` descending and then `id` ascending.
+The backend uses a plain TypeScript repository port with `create(input): Promise<Post>`, `deleteById(id): Promise<Post \| null>` and `list(): Promise<Post[]>`. Use cases expose `execute` with the corresponding input and result. Creation trims and validates fields before writing. Deletion maps a missing row to a typed application-facing error. List returns all rows ordered by `createdAt` descending and then `id` ascending.
 
-Keep framework imports at the edges. Wire a repository token and use-case factories in the Nest composition module. Use a single `PrismaService` with the PostgreSQL driver adapter and application lifecycle hooks for connection and shutdown. Use one delete operation that returns the row and translate the ORM's missing-record error to the port's null result. Propagate unexpected errors to a generic 500 at the HTTP boundary.
+Framework imports live at the edges. `PostsModule` wires the repository token and use-case factories. `PrismaModule` provides a single `PrismaService` with the PostgreSQL driver adapter, a startup connection check and shutdown after the HTTP server closes. One delete operation returns the row. The adapter maps Prisma `P2025` to a port-level null result, the use case raises `PostNotFoundError` and the HTTP filter returns 404. Unexpected errors become a generic 500.
 
-Share HTTP configuration between production bootstrap and HTTP tests. Apply the `api` prefix, strict DTO validation and UUID validation. Generate OpenAPI from controller and DTO metadata. The [API contract](API.md) defines the public shape.
+Bootstrap and HTTP tests share `configureHttp`, which applies the `api` prefix, JSON parser, CORS, DTO validation and the error envelope. The controller validates UUID path parameters. OpenAPI is generated from controller and DTO metadata. The [API contract](API.md) defines the public shape.
 
 ## Frontend
 

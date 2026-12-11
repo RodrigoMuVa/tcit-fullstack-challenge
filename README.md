@@ -1,9 +1,8 @@
 # TCIT Full Stack Challenge
 
 Post management application for the TCIT Cloud Solutions technical challenge.
-The React and NestJS workspaces are scaffolded. PostgreSQL and the initial
-Prisma migration are in place locally. The posts API, UI and feature tests are
-planned.
+The NestJS backend exposes the posts API and persists posts in PostgreSQL.
+The React workspace is scaffolded. The posts UI and browser tests are planned.
 
 ## Local setup
 
@@ -16,10 +15,13 @@ when bootstrapping a checkout. Supply `DATABASE_URL` through the untracked root
 npm run db:up
 npm run db:deploy
 npm run db:generate
-npm run dev
+NODE_ENV=development npm run start:dev -w backend
 ```
 
-The Nest scaffold defaults to port 3000. Vite prints the frontend URL.
+The API defaults to `http://localhost:3000/api/posts`. Development Swagger is
+available at `/api/docs` and `/api/docs/openapi.json`. See the
+[API contract](docs/API.md) for request and response shapes and
+[testing](docs/TESTING.md#backend-validation) for local checks.
 
 ## Project documentation
 

@@ -13,4 +13,7 @@
 | AC-09 | Project dependency review                                            | T-07                   | Record full and omit-dev findings, dependency paths, mitigation decision and evidence for any authorized resolution change.                                                                          | QA-02                        |
 
 See [testing strategy](../../docs/TESTING.md) for implementation and execution
-details. All feature tests in this matrix are planned.
+details. Backend evidence covers AC-01, the API portions of AC-02 and AC-03,
+and the Node.js and REST portions of AC-07. DB-01 and the HTTP restart check
+verify backend persistence for AC-06. View and browser evidence for these
+criteria, including E2E-02, remains pending.

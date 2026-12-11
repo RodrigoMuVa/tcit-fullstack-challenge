@@ -1,6 +1,6 @@
 # Posts API Contract
 
-Status: planned. Requests and responses use camelCase JSON.
+The backend implements this contract. Requests and responses use camelCase JSON.
 
 | Method and path         | Success | Body                                          |
 | ----------------------- | ------- | --------------------------------------------- |
@@ -21,8 +21,10 @@ POST accepts a JSON object containing exactly `name` and `description`. Both
 must be strings and are trimmed before validation and storage. Unknown fields,
 missing values, non-string values, blank values, and names over the schema
 limit return 400. The 150-character rule counts Unicode code points after
-trimming. Keep the default bounded JSON request size and test the boundary
-behavior separately from DTO validation.
+trimming. NUL characters and unpaired UTF-16 surrogates return 400 because
+they cannot be stored as PostgreSQL UTF-8 text. The Express JSON parser
+bounds the request body separately and returns 413 above its default 100 KiB
+limit.
 
 DELETE validates the UUID path parameter and returns 400 for malformed IDs and
 404 for valid IDs with no matching row. Use the common error envelope
@@ -30,7 +32,5 @@ DELETE validates the UUID path parameter and returns 400 for malformed IDs and
 for the status. Unexpected errors use 500 and a generic public message.
 Keep stack traces, database errors and secrets out of responses.
 
-GET lists newest posts first, breaking timestamp ties by ascending ID. Swagger
-will describe the endpoints, response DTOs and error statuses. Publish Swagger
-in local development and require an explicit deployment decision to expose it
-elsewhere. See the [acceptance criteria](../specs/001-post-management/acceptance-criteria.md).
+GET lists newest posts first, breaking timestamp ties by ascending ID. With `NODE_ENV=development`, Swagger UI is available at
+`/api/docs` and the OpenAPI JSON document at `/api/docs/openapi.json`. See the [acceptance criteria](../specs/001-post-management/acceptance-criteria.md).

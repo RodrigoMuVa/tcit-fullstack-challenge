@@ -1,9 +1,10 @@
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
-import { defineConfig, env } from 'prisma/config';
+import { defineConfig } from 'prisma/config';
 
 config({
   path: resolve(__dirname, '../../.env'),
+  quiet: true,
 });
 
 export default defineConfig({
@@ -12,6 +13,6 @@ export default defineConfig({
     path: 'prisma/migrations',
   },
   datasource: {
-    url: env('DATABASE_URL'),
+    url: process.env.DATABASE_URL,
   },
 });
