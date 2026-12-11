@@ -1,0 +1,62 @@
+name: Quality checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - '127.0.0.1:5432:5432'
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/tcit_challenge_test
+      E2E_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/tcit_challenge_e2e
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:validate && npm run db:generate
+      - name: Lint, format, typecheck and build
+        run: |
+          npm run lint
+          npm run format:check -w backend
+          npm run format:check -w frontend
+          npm run typecheck -w backend
+          npm run typecheck -w frontend
+          npm run build
+      - name: Unit tests and coverage
+        run: |
+          npm run test:cov -w backend -- --runInBand
+          npm run test:cov -w frontend
+      - name: Prepare isolated databases
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres tcit_challenge_test
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres tcit_challenge_e2e
+          DATABASE_URL="$TEST_DATABASE_URL" npm run db:deploy
+          DATABASE_URL="$E2E_DATABASE_URL" npm run db:deploy
+      - run: npm run test:integration -w backend
+      - run: npm exec -w frontend -- playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e -w frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-evidence
+          path: apps/frontend/test-results/
+          if-no-files-found: ignore

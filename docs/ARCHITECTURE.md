@@ -1,6 +1,6 @@
 # Software Architecture
 
-The backend section describes the implemented API. The frontend section describes the target design. See [development](DEVELOPMENT.md) for the current baseline and [decision records](adr) for trade-offs.
+See [development](DEVELOPMENT.md) for the current baseline and [decision records](adr) for trade-offs.
 
 ## Backend
 
@@ -21,14 +21,16 @@ Bootstrap and HTTP tests share `configureHttp`, which applies the `api` prefix, 
 
 ## Frontend
 
-Use `apps/frontend/src/features/posts/` for the view, components, posts API client, slice and selectors. Keep store setup and typed hooks in the app layer and use Axios for the three endpoints. Use Material UI for the responsive form, filter, list, confirmation dialog and feedback. Use labeled controls, keyboard navigation, visible focus and accessible status announcements. Distinguish an empty collection from zero filter matches.
+The posts feature lives under `apps/frontend/src/features/posts/`. The app layer owns the store factory, typed hooks, Axios instance and Material UI theme. The feature owns its service, thunks, slice, selectors, page and components. The page keeps filter text, the confirmation target ID and notifications in local state. The form keeps its unsaved fields locally.
 
-Normalize posts with `createEntityAdapter` and keep filter text and form inputs in the view. Use `createSelector` to derive case-insensitive substring matches from the current Redux snapshot. Use `createAsyncThunk` for API operations. Apply the response with an upsert after creation and remove the returned ID after deletion. Rejected mutations preserve entities and display feedback. Disable duplicate submissions and deletion for the same pending row.
+The responsive layout puts the form beside the table on desktop and above it on smaller screens. The mobile table presents the description inside the row header while retaining the delete action. Loading and mutation feedback use announcements, and an empty collection has a different message from zero filter matches.
+
+The slice normalizes posts with `createEntityAdapter` and maintains API ordering. `createSelector` derives case-insensitive substring matches from the Redux snapshot. The mutation thunks upsert or remove the post from the successful response. Rejected mutations preserve entities, including DELETE 404, and show a public error. Thunk conditions reject overlapping create submissions and duplicate deletes of a pending ID.
 
 ### View lifecycle
 
-Create the posts store within a provider mounted at the posts view boundary and retain the committed store for that view's lifetime. Use a lazy initializer and keep construction free of network side effects. Dispatch the list thunk from the view effect and use its synchronous `condition` to allow dispatch only while list status is idle. The pending action claims the attempt before the request settles. Fulfilled and rejected states both prevent another attempt. Effect cleanup does not cancel or reset the attempt. Strict Mode replay retains the committed store, while genuine unmount and re-entry create a fresh store. A response from an old view can only reach its old store.
+The posts view boundary (`App`) owns a lazily initialized store. The page effect dispatches the list thunk, whose synchronous condition requires idle status. Its pending action claims the attempt before the request settles. Strict Mode replay uses the same committed store and cleanup leaves the in-flight request alone. Both success and failure consume the attempt. A real reload or remount initializes a new store and permits another GET. A response from an old view can only reach its old store.
 
-Keep mutations unavailable until the list has loaded successfully so a late list response cannot overwrite a mutation. Keep filtering synchronous and exclude polling, list retries within the same view, reconnect handlers and automatic refetches. The persistence source of truth is PostgreSQL and Redux owns the current view snapshot.
+Mutations require successful initial loading so a late list response cannot overwrite a mutation. Filtering is synchronous and has no transport dependency. After a load error, the view shows an explanation and the user can reload the page to make a new attempt. The persistence source of truth is PostgreSQL and Redux owns the current view snapshot.
 
-Docker Compose provides PostgreSQL locally. GitHub Actions will run the planned [quality checks](TESTING.md).
+Docker Compose provides PostgreSQL locally. The GitHub Actions workflow defines the [quality checks](TESTING.md).

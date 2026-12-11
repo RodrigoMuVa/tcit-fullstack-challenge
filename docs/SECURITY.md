@@ -62,7 +62,9 @@ Counts include affected parent packages. The three high entries are
    major update in the current audit. These require compatibility review
    with the selected stack.
 
-This phase made no dependency changes.
+The frontend increment added development-only test tooling. Both audits were
+repeated after installation and returned the same counts above. Existing
+resolved package versions and overrides were preserved.
 
 ## Application safeguards
 

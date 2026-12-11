@@ -2,7 +2,7 @@
 
 Post management application for the TCIT Cloud Solutions technical challenge.
 The NestJS backend exposes the posts API and persists posts in PostgreSQL.
-The React workspace is scaffolded. The posts UI and browser tests are planned.
+Post Manager provides the Spanish React interface for listing, creating, filtering and deleting posts.
 
 ## Local setup
 
@@ -15,13 +15,14 @@ when bootstrapping a checkout. Supply `DATABASE_URL` through the untracked root
 npm run db:up
 npm run db:deploy
 npm run db:generate
-NODE_ENV=development npm run start:dev -w backend
+NODE_ENV=development npm run dev
 ```
 
-The API defaults to `http://localhost:3000/api/posts`. Development Swagger is
+Open `http://localhost:5173`. The API defaults to `http://localhost:3000/api/posts`.
+Development Swagger is
 available at `/api/docs` and `/api/docs/openapi.json`. See the
 [API contract](docs/API.md) for request and response shapes and
-[testing](docs/TESTING.md#backend-validation) for local checks.
+[testing](docs/TESTING.md#frontend-validation) for local checks and browser tests.
 
 ## Project documentation
 

@@ -5,13 +5,13 @@
 | T-01 | Complete | Enable explicit backend strict mode and implement Post, validation, repository port and use cases.              | SDD baseline   | AC-02, AC-03, AC-07        |
 | T-02 | Complete | Implement Prisma lifecycle, repository mapping, ordering and atomic deletion. Run PostgreSQL integration tests. | T-01           | AC-01, AC-02, AC-03, AC-06 |
 | T-03 | Complete | Wire posts module, REST DTOs, error mapping and Swagger. Run HTTP contract tests.                               | T-01, T-02     | AC-01, AC-02, AC-03, AC-07 |
-| T-04 | Pending  | Enable frontend strict mode and implement typed store, list lifecycle, mutation thunks and selector.            | T-03           | AC-04, AC-05, AC-07        |
-| T-05 | Pending  | Add Material UI form, filter, list, feedback and deletion confirmation. Test interactions.                      | T-04           | AC-02, AC-03, AC-04, AC-08 |
-| T-06 | Pending  | Run Playwright against real services and add GitHub Actions quality gates.                                      | T-03, T-05     | AC-05, AC-06, AC-07, AC-08 |
+| T-04 | Complete | Enable frontend strict mode and implement typed store, list lifecycle, mutation thunks and selector.            | T-03           | AC-04, AC-05, AC-07        |
+| T-05 | Complete | Add Material UI form, filter, list, feedback and deletion confirmation. Test interactions.                      | T-04           | AC-02, AC-03, AC-04, AC-08 |
+| T-06 | Complete | Run Playwright against real services and add GitHub Actions quality gates.                                      | T-03, T-05     | AC-05, AC-06, AC-07, AC-08 |
 | T-07 | Pending  | Review audit disposition and evaluate compatible dependency remediation in a separately authorized increment.   | Baseline audit | AC-09                      |
 
 The [acceptance matrix](acceptance-criteria.md) links these tasks to the
-challenge requirements and planned tests.
+challenge requirements and test evidence.
 
 ## Backend verification
 
@@ -24,3 +24,15 @@ challenge requirements and planned tests.
   process restart and connection release after SIGTERM.
 
 See [backend validation](../../docs/TESTING.md#backend-validation) for commands.
+
+## Frontend verification
+
+- T-04 passed FE-01 and UI-02, including synchronous reservation of the
+  initial GET, Strict Mode replay, rejection and genuine remount.
+- T-05 passed UI-01 and browser checks for form validation, local filtering,
+  cancellation, accessible focus and responsive layout.
+- T-06 passed the four Chromium tests with the compiled backend and a
+  separately migrated PostgreSQL database. QA-01 was added and its
+  checks passed locally. The first hosted workflow run remains pending.
+
+See [frontend validation](../../docs/TESTING.md#frontend-validation) for commands.

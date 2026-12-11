@@ -1,7 +1,6 @@
 # Testing Strategy
 
-BE-01, DB-01 and HTTP-01 through HTTP-03 are implemented. Frontend, browser
-and CI checks are planned. The [acceptance matrix](../specs/001-post-management/acceptance-criteria.md)
+The backend, frontend and browser suites are implemented. The [acceptance matrix](../specs/001-post-management/acceptance-criteria.md)
 maps their identifiers to requirements and tasks.
 
 | ID      | Layer and runner                            | Evidence                                                                                                                                                                   |
@@ -97,3 +96,66 @@ Integration coverage for authored backend code was 80.66% statements,
 of the compiled server verified Swagger, the three routes, persistence after
 a process restart and release of the temporary backend's database connections
 after SIGTERM.
+
+## Frontend validation
+
+```sh
+npm run lint -w frontend
+npm run format:check -w frontend
+npm run typecheck -w frontend
+npm run test -w frontend
+npm run test:cov -w frontend
+npm run build -w frontend
+```
+
+FE-01 and UI-01/UI-02 use Vitest with jsdom and React Testing Library.
+The Strict Mode checks use the actual provider and a deferred transport
+response. They assert one attempt per mounted view, a new attempt on genuine
+remount, and a persistent error after rejection. The coverage report covers
+authored frontend code excluding the entry point and tests.
+
+### Browser suite
+
+Use a dedicated PostgreSQL database named `tcit_challenge_e2e`. For local
+Compose, create it once if it is absent.
+
+```sh
+docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" tcit_challenge_e2e'
+```
+
+Inject its URL as `E2E_DATABASE_URL` and run from the root.
+
+```sh
+: "${E2E_DATABASE_URL:?Set the isolated Playwright database URL first}"
+node -e 'if (new URL(process.env.E2E_DATABASE_URL).pathname !== "/tcit_challenge_e2e") process.exit(1)' &&
+  DATABASE_URL="$E2E_DATABASE_URL" npm run db:deploy &&
+  DATABASE_URL="$E2E_DATABASE_URL" npm run db:status
+npm run db:generate
+npm run build -w backend
+npm exec -w frontend -- playwright install chromium --only-shell
+npm run test:e2e -w frontend
+```
+
+Playwright starts Vite on 4317 and the compiled API on 4300. The fixture
+verifies the target URL and PostgreSQL's `current_database()` before
+starting the API. It closes only the processes it owns and deletes its own
+fixture IDs or uniquely named posts. Browser network assertions count only
+requests from the page and exclude setup and SQL verification. E2E-02
+restarts the API, reloads the page, and verifies persistence and deletion.
+The browser suite also checks invalid input, cancellation, keyboard focus
+and desktop/mobile layout. Screenshots are stored in
+`apps/frontend/test-results/`. [Playwright web servers](https://playwright.dev/docs/test-webserver)
+
+QA-01 defines GitHub Actions checks for both workspaces, isolated PostgreSQL
+databases and Chromium. The browser output is uploaded as a workflow artifact.
+
+### Frontend verification results
+
+The frontend increment passed 22 Vitest tests and four Chromium tests against
+real Vite, NestJS and PostgreSQL 17. Vitest coverage was 95.20% statements,
+87.17% branches, 98.21% functions and 97.35% lines. E2E-01 recorded one list
+GET, one POST and one DELETE during the workflow. Filtering and clearing
+produced no API requests. E2E-02 recorded one GET for each actual view load.
+The responsive check preserved content and actions at desktop, tablet and
+mobile widths. The workflow checks were exercised locally. The first hosted
+GitHub Actions run remains pending.

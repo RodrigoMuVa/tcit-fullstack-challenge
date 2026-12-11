@@ -1,6 +1,6 @@
 # Acceptance Criteria
 
-| ID    | Requirement                                                          | Task                   | Observable result                                                                                                                                                                                    | Planned test                 |
+| ID    | Requirement                                                          | Task                   | Observable result                                                                                                                                                                                    | Test evidence                |
 | ----- | -------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | AC-01 | FR-001, TR-005, TR-006                                               | T-02, T-03             | GET returns 200 and all posts in contract order, or an empty JSON array. Fields match the documented camelCase JSON contract.                                                                        | HTTP-01, DB-01               |
 | AC-02 | FR-002, FR-005, FR-007                                               | T-01, T-02, T-03, T-05 | Valid form input creates a stored post. POST returns 201 and the full row. Missing, blank, non-string, unknown and too-long values return 400.                                                       | BE-01, HTTP-02, DB-01, UI-01 |
@@ -13,7 +13,10 @@
 | AC-09 | Project dependency review                                            | T-07                   | Record full and omit-dev findings, dependency paths, mitigation decision and evidence for any authorized resolution change.                                                                          | QA-02                        |
 
 See [testing strategy](../../docs/TESTING.md) for implementation and execution
-details. Backend evidence covers AC-01, the API portions of AC-02 and AC-03,
-and the Node.js and REST portions of AC-07. DB-01 and the HTTP restart check
-verify backend persistence for AC-06. View and browser evidence for these
-criteria, including E2E-02, remains pending.
+details. FE-01 and UI-01/UI-02 verify the view behavior for AC-02 through
+AC-05 and AC-08. E2E-01 records exactly one list GET, one POST and one DELETE
+and no filter requests. E2E-02 verifies a new GET per real load and
+persistence after API restart. Backend suites verify the wire contract,
+including invalid requests and UUIDs. QA-01 passed locally across both
+workspaces and the hosted CI run remains pending. Dependency remediation
+tracking remains in AC-09 and T-07.

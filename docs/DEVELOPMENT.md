@@ -4,9 +4,8 @@
 
 The root npm workspace owns the lockfile and scripts. The active workspaces
 are `apps/backend` and `apps/frontend`. The `packages/*` pattern currently
-has no workspace. The NestJS workspace implements posts and the frontend remains
-scaffolded with React Strict Mode enabled. The initial Prisma migration is
-applied locally.
+has no workspace. NestJS serves the posts API and Post Manager runs with React
+Strict Mode enabled. The initial Prisma migration is applied locally.
 
 | Area               | Installed versions                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------- |
@@ -16,16 +15,25 @@ applied locally.
 | Static checks      | Backend TypeScript 5.9.3 and ESLint 9.39.5, frontend TypeScript 6.0.3 and ESLint 10.16.0           |
 | Tests and database | Jest 30.5.2, ts-jest 29.4.15, Supertest 7.3.2, Compose image postgres:17-alpine                    |
 
-Vitest, React Testing Library, Playwright and GitHub Actions are planned.
+The frontend test stack uses Vitest 5.1.2, React Testing Library 16.3.3,
+jsdom 31.2.0 and Playwright 1.66.0. The quality workflow is under
+`.github/workflows/quality.yml`.
 
-## Configuration follow-ups
+## Frontend setup
 
-- The backend declares strict mode, and `npm run lint -w backend` is read-only.
-  ESLint and Prettier ignore the generated client. The frontend strict settings,
-  its Node 26 types versus the Node 24 runtime, and cross-workspace formatting
-  alignment are follow-ups.
-- The root test script uses `--if-present`. CI should explicitly require each
-  planned suite.
+Run `npm run dev -w frontend` after starting the backend. To start both,
+run `NODE_ENV=development npm run dev` from the root. Vite reads the root
+environment via `envDir` and exposes the public `VITE_` namespace. Set
+`VITE_API_URL` to the API base ending in `/api` (default
+`http://localhost:3000/api`). Keep database URLs and other backend settings
+outside that namespace. Restart Vite after changing environment values.
+[Shared Vite options](https://vite.dev/config/shared-options)
+
+The application and tool configuration both enable TypeScript strict mode.
+The existing frontend tool configuration still resolves `@types/node` 26,
+while the project runs on Node 24.15.0. This increment preserves the existing
+dependency version. Type checking, build and browser tooling were exercised
+on Node 24.
 
 ## Backend setup
 
